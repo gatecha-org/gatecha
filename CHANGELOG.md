@@ -2,6 +2,11 @@
 
 ## [0.14.0](https://github.com/gatecha-org/gatecha/compare/v0.13.5...v0.14.0) (2026-11-30)
 
+A site backend that calls `POST /api/v1/verify` itself (the WordPress plugin, or any server-side integration) is seen by GateCHA as one address. All of that site's visitors therefore shared a single rate-limit bucket, 60 verifications per minute by default, so a busy form answered `429` to real people, and the country breakdown showed where the server is hosted instead of where visitors are.
+
+Each key can now be given a **verify secret** (`gv_…`), issued from the key's page in the dashboard and shown once. A backend that sends it as `Authorization: Bearer gv_…`, with the key ID in `?apiKey=`, may report the visitor's address in `client_ip`. That address is used for the rate limit on `/verify` and for the country lookup, then discarded: it is never stored nor logged. See "Passing the visitor's IP" in the README.
+
+Nothing changes until you issue a secret, and existing integrations behave exactly as before. Two things to know when you do. A wrong, replaced or revoked secret does not fail verifications: `client_ip` is ignored and GateCHA logs a warning, so after regenerating a secret the site is back on the shared bucket until its backend has the new one. And your backend must take the visitor's address from a proxy it trusts, otherwise a visitor can forge a new address on every request. The WordPress plugin does not send the secret yet; that comes in a following plugin release.
 
 ### Features
 
