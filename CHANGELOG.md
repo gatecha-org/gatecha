@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/gatecha-org/gatecha/compare/v0.14.0...v0.14.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **dashboard:** keep Regenerate and Revoke next to a credential just issued ([#285](https://github.com/gatecha-org/gatecha/issues/285)) ([1f8b90b](https://github.com/gatecha-org/gatecha/commit/1f8b90bd9ff7ffdf2c9c04ca9c9c58a606e6bd30))
+
 ## [0.14.0](https://github.com/gatecha-org/gatecha/compare/v0.13.5...v0.14.0) (2026-11-30)
 
 A site backend that calls `POST /api/v1/verify` itself (the WordPress plugin, or any server-side integration) is seen by GateCHA as one address. All of that site's visitors therefore shared a single rate-limit bucket, 60 verifications per minute by default, so a busy form answered `429` to real people, and the country breakdown showed where the server is hosted instead of where visitors are.
