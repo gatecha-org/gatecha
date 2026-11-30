@@ -26,6 +26,9 @@ const fresh = ref('')
 const confirming = ref<'reissue' | 'revoke' | null>(null)
 const busy = ref(false)
 const noun = computed(() => props.label.toLowerCase())
+// A credential exists as soon as one was issued here, without waiting for the
+// parent to reload the key and hand its display prefix back.
+const issued = computed(() => fresh.value !== '' || props.display !== '')
 
 async function run(action: () => Promise<void>) {
   if (busy.value) return
@@ -45,15 +48,18 @@ const doRevoke = () => run(async () => { await props.revoke(); fresh.value = '' 
 
 <template>
   <dd class="mt-1">
-    <div v-if="fresh" class="flex flex-wrap items-center gap-2">
-      <code class="text-sm bg-sunken px-2 py-1 rounded font-mono break-all">{{ fresh }}</code>
-      <CopyButton :value="fresh" :label="`Copy ${noun}`" />
-    </div>
-    <div v-else class="flex flex-wrap items-center gap-2">
-      <code v-if="display" class="text-sm bg-sunken px-2 py-1 rounded font-mono">{{ display }}…</code>
+    <!-- The management buttons stay next to a freshly issued credential: an
+         administrator who generated it by mistake, or pasted it in the wrong
+         place, must be able to replace or revoke it without reloading the page. -->
+    <div class="flex flex-wrap items-center gap-2">
+      <template v-if="fresh">
+        <code class="text-sm bg-sunken px-2 py-1 rounded font-mono break-all">{{ fresh }}</code>
+        <CopyButton :value="fresh" :label="`Copy ${noun}`" />
+      </template>
+      <code v-else-if="display" class="text-sm bg-sunken px-2 py-1 rounded font-mono">{{ display }}…</code>
       <span v-else class="text-sm text-ink-2">None</span>
       <button
-        v-if="!display"
+        v-if="!issued"
         @click="doIssue"
         :disabled="busy"
         class="inline-flex min-h-8 items-center px-2 text-xs font-semibold text-link hover:text-link-hover"

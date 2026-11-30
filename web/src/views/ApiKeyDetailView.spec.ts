@@ -275,6 +275,50 @@ describe('ApiKeyDetailView', () => {
     expect(wrapper.find('button[aria-label="Copy stats token"]').exists()).toBe(true)
   })
 
+  it('keeps Regenerate and Revoke next to a token it has just shown', async () => {
+    mockApi.post.mockResolvedValueOnce({ data: { stats_token: 'gs_0123456789abcdef0123456789abcdef' } })
+    mockApi.get
+      .mockResolvedValueOnce({ data: { ...mockKey, stats_token_display: 'gs_01234567' } })
+      .mockResolvedValueOnce({ data: { ...mockKey, stats_token_display: '' } })
+    mockApi.delete.mockResolvedValueOnce({})
+
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.findAll('button').find(b => b.text() === 'Generate')!.trigger('click')
+    await flushPromises()
+
+    // The stats token's own Generate is gone; the verify secret's remains.
+    const texts = () => wrapper.findAll('button').map(b => b.text())
+    expect(texts().filter(t => t === 'Generate')).toHaveLength(1)
+    expect(texts()).toContain('Regenerate')
+    expect(texts()).toContain('Revoke')
+
+    // Revoking straight away, without a reload, clears the token shown.
+    await wrapper.findAll('button').find(b => b.text() === 'Revoke')!.trigger('click')
+    await wrapper.findAll('dialog button').find(b => b.text() === 'Revoke')!.trigger('click')
+    await flushPromises()
+
+    expect(mockApi.delete).toHaveBeenCalledWith('/keys/1/stats-token')
+    expect(wrapper.text()).not.toContain('gs_0123456789abcdef0123456789abcdef')
+    expect(texts().filter(t => t === 'Generate')).toHaveLength(2)
+  })
+
+  it('still offers the controls when the key reload fails after issuing', async () => {
+    mockApi.post.mockResolvedValueOnce({ data: { stats_token: 'gs_0123456789abcdef0123456789abcdef' } })
+    // No reload answer: the display prefix never comes back from the server.
+    mockApi.get.mockReturnValueOnce(new Promise(() => {}))
+
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.findAll('button').find(b => b.text() === 'Generate')!.trigger('click')
+    await flushPromises()
+
+    const texts = wrapper.findAll('button').map(b => b.text())
+    expect(wrapper.text()).toContain('gs_0123456789abcdef0123456789abcdef')
+    expect(texts).toContain('Regenerate')
+    expect(texts).toContain('Revoke')
+  })
+
   it('revokes the stats token only after confirmation', async () => {
     mockApi.get
       .mockReset()
