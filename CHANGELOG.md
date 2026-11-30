@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/gatecha-org/gatecha/compare/v0.13.5...v0.14.0) (2026-11-30)
+
+
+### Features
+
+* **api:** trust client_ip on /verify with a per-key verify secret ([#280](https://github.com/gatecha-org/gatecha/issues/280)) ([e762787](https://github.com/gatecha-org/gatecha/commit/e762787b75140958930b976227c1bae813bde0c4))
+
 ## [0.13.5](https://github.com/gatecha-org/gatecha/compare/v0.13.4...v0.13.5) (2026-11-12)
 
 
