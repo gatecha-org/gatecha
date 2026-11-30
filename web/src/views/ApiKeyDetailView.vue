@@ -74,8 +74,14 @@ async function handleRotateSecret() {
 
 // Server-side credentials are shown once by KeyTokenField; reload the key so
 // the display prefix it falls back to is current.
+// Only the latest reload counts. The controls stay usable while one is in
+// flight, so a second action can start another: if the older answer came back
+// last it would bring back the prefix of a credential revoked since.
+let reloads = 0
 async function reloadKey() {
-  key.value = await keysStore.getKey(keyId.value)
+  const mine = ++reloads
+  const fresh = await keysStore.getKey(keyId.value)
+  if (mine === reloads) key.value = fresh
 }
 
 async function toggleEnabled() {

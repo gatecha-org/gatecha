@@ -319,6 +319,31 @@ describe('ApiKeyDetailView', () => {
     expect(texts).toContain('Revoke')
   })
 
+  it('ignores a key reload that answers after a newer one', async () => {
+    mockApi.post.mockResolvedValueOnce({ data: { stats_token: 'gs_0123456789abcdef0123456789abcdef' } })
+    // The reload that follows Generate is slow; the one that follows Revoke is not.
+    let answerSlowReload!: (value: unknown) => void
+    mockApi.get
+      .mockReturnValueOnce(new Promise((resolve) => { answerSlowReload = resolve }))
+      .mockResolvedValueOnce({ data: { ...mockKey, stats_token_display: '' } })
+    mockApi.delete.mockResolvedValueOnce({})
+
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.findAll('button').find(b => b.text() === 'Generate')!.trigger('click')
+    await flushPromises()
+    await wrapper.findAll('button').find(b => b.text() === 'Revoke')!.trigger('click')
+    await wrapper.findAll('dialog button').find(b => b.text() === 'Revoke')!.trigger('click')
+    await flushPromises()
+
+    // The stale answer still carries the prefix of the token revoked since.
+    answerSlowReload({ data: { ...mockKey, stats_token_display: 'gs_01234567' } })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('gs_01234567…')
+    expect(wrapper.findAll('button').filter(b => b.text() === 'Generate')).toHaveLength(2)
+  })
+
   it('revokes the stats token only after confirmation', async () => {
     mockApi.get
       .mockReset()
