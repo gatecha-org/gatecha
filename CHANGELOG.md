@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.14.2](https://github.com/gatecha-org/gatecha/compare/v0.14.1...v0.14.2) (2026-12-13)
+
+Rebuild only, no GateCHA code changed. v0.14.1 was built on Go 1.27.4; Go 1.27.5 fixes six standard library advisories that `govulncheck` reports reachable from the shipped binary (GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7039, GO-2026-7038, GO-2026-7037). All six are resource-exhaustion or connection-handling issues in `net/http`, `mime/multipart` and `encoding/json`, none is a bypass of the captcha or of authentication. The one closest to what GateCHA does all day is GO-2026-7038, excessive memory use while decoding JSON, since every `/verify` and admin request body is JSON; the others are reached through library paths, GateCHA itself runs no reverse proxy and parses no multipart form. An instance exposed to the internet should update at the next convenient window; nothing changes in the API, the configuration or the database.
+
+The image also moves to Alpine 3.25 and picks up routine dependency updates (golang-jwt 5.4.0, MCP go-sdk 1.9.0, a newer IP-to-country table).
+
+### Bug Fixes
+
+* **security:** rebuild on Go 1.27.5 (GO-2026-7052) ([#294](https://github.com/gatecha-org/gatecha/issues/294)) ([e4dcfff](https://github.com/gatecha-org/gatecha/commit/e4dcfff7a87b5ebfdfdbd0642d2729cf2bfd6ebd))
+
 ## [0.14.1](https://github.com/gatecha-org/gatecha/compare/v0.14.0...v0.14.1) (2026-11-30)
 
 Dashboard only: on a key's page, a stats token or verify secret you had just generated was shown without its Regenerate and Revoke buttons until the page was reloaded, so one issued by mistake could not be revoked on the spot. The buttons now stay next to it. Nothing changes in the API or in how verifications are handled; update whenever convenient.
