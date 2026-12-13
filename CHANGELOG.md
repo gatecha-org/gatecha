@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.2](https://github.com/gatecha-org/gatecha/compare/v0.14.1...v0.14.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **security:** rebuild on Go 1.27.5 (GO-2026-7052) ([#294](https://github.com/gatecha-org/gatecha/issues/294)) ([e4dcfff](https://github.com/gatecha-org/gatecha/commit/e4dcfff7a87b5ebfdfdbd0642d2729cf2bfd6ebd))
+
 ## [0.14.1](https://github.com/gatecha-org/gatecha/compare/v0.14.0...v0.14.1) (2026-11-30)
 
 Dashboard only: on a key's page, a stats token or verify secret you had just generated was shown without its Regenerate and Revoke buttons until the page was reloaded, so one issued by mistake could not be revoked on the spot. The buttons now stay next to it. Nothing changes in the API or in how verifications are handled; update whenever convenient.
