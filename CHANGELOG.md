@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.14.3](https://github.com/gatecha-org/gatecha/compare/v0.14.2...v0.14.3) (2026-12-14)
+
+Fixes a regression that affects v0.14.2 only, and only the optional `/mcp` endpoint. v0.14.2 was the first release built on MCP go-sdk 1.9.0, which accepted a JSON integer written `3.0` or `1e2` at schema validation and then failed to decode it into the tool's integer field. A client that serialises numbers that way had its calls refused by every tool taking a key `id`, `max_number`, `expire_seconds` or `rate_limit_per_min`. go-sdk 1.9.1 restores the behaviour of v0.14.1, and a real non-integer such as `3.5` is still refused. Instances that leave `/mcp` disabled, which is the default, were never affected; nothing changes in the API, the configuration or the database.
+
+The dashboard also moves to altcha 3.9.0, which includes the upstream fix for proof-of-work failing in iOS Safari after the tab sat in the background, and the release picks up routine dependency updates (golang.org/x/crypto 0.61.0, vue-router 5.7.0, Vite 8.4.2).
+
+
+### Bug Fixes
+
+* **mcp:** accept integer tool arguments written as 3.0 or 1e2 (go-sdk 1.9.1) ([#300](https://github.com/gatecha-org/gatecha/issues/300)) ([524f60f](https://github.com/gatecha-org/gatecha/commit/524f60fc80df0d176186a16f6eca1f6cddc28043))
+
 ## [0.14.2](https://github.com/gatecha-org/gatecha/compare/v0.14.1...v0.14.2) (2026-12-13)
 
 Rebuild only, no GateCHA code changed. v0.14.1 was built on Go 1.27.4; Go 1.27.5 fixes six standard library advisories that `govulncheck` reports reachable from the shipped binary (GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7039, GO-2026-7038, GO-2026-7037). All six are resource-exhaustion or connection-handling issues in `net/http`, `mime/multipart` and `encoding/json`, none is a bypass of the captcha or of authentication. The one closest to what GateCHA does all day is GO-2026-7038, excessive memory use while decoding JSON, since every `/verify` and admin request body is JSON; the others are reached through library paths, GateCHA itself runs no reverse proxy and parses no multipart form. An instance exposed to the internet should update at the next convenient window; nothing changes in the API, the configuration or the database.
