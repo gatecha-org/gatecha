@@ -2,6 +2,10 @@
 
 ## [0.14.3](https://github.com/gatecha-org/gatecha/compare/v0.14.2...v0.14.3) (2026-12-14)
 
+Fixes a regression that affects v0.14.2 only, and only the optional `/mcp` endpoint. v0.14.2 was the first release built on MCP go-sdk 1.9.0, which accepted a JSON integer written `3.0` or `1e2` at schema validation and then failed to decode it into the tool's integer field. A client that serialises numbers that way had its calls refused by every tool taking a key `id`, `max_number`, `expire_seconds` or `rate_limit_per_min`. go-sdk 1.9.1 restores the behaviour of v0.14.1, and a real non-integer such as `3.5` is still refused. Instances that leave `/mcp` disabled, which is the default, were never affected; nothing changes in the API, the configuration or the database.
+
+The dashboard also moves to altcha 3.9.0, which includes the upstream fix for proof-of-work failing in iOS Safari after the tab sat in the background, and the release picks up routine dependency updates (golang.org/x/crypto 0.61.0, vue-router 5.7.0, Vite 8.4.2).
+
 
 ### Bug Fixes
 
