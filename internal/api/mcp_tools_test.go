@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -639,5 +640,55 @@ func TestMCPUpdateKeyRejectsInvalidThreshold(t *testing.T) {
 	stored, _ := models.GetAPIKeyByID(db, key.ID)
 	if stored.HISThreshold != 0.6 {
 		t.Errorf("threshold = %v, the refused calls must leave it at 0.6", stored.HISThreshold)
+	}
+}
+
+// A JSON integer may be written 3.0 or 1e2, and some MCP clients serialise
+// every number that way. go-sdk 1.9.0 accepted those literals at schema
+// validation and then failed to decode them into the Go integer fields, which
+// broke every tool that takes an id (fixed in 1.9.1). The arguments are raw
+// JSON here because encoding/json would write a Go float64(3) back as "3".
+func TestMCPIntegerArgumentsAcceptFloatAndExponentNotation(t *testing.T) {
+	session, db, _ := connectWithTools(t, false)
+
+	key, _ := models.CreateAPIKey(db, "Numbers", "", 0, 0, "")
+
+	call := func(name, args string, out any) {
+		t.Helper()
+		res, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: name, Arguments: json.RawMessage(args)})
+		if err != nil {
+			t.Fatalf("CallTool(%s) with %s: transport error: %v", name, args, err)
+		}
+		if res.IsError {
+			t.Fatalf("%s rejected %s: %s", name, args, resultText(res))
+		}
+		raw, err := json.Marshal(res.StructuredContent)
+		if err != nil {
+			t.Fatalf("failed to re-marshal %s output: %v", name, err)
+		}
+		if err := json.Unmarshal(raw, out); err != nil {
+			t.Fatalf("failed to decode %s output: %v", name, err)
+		}
+	}
+
+	var got mcpKeyView
+	call("get_key", fmt.Sprintf(`{"id": %d.0}`, key.ID), &got)
+	if got.ID != key.ID {
+		t.Errorf("get_key with a fractional id returned key %d, want %d", got.ID, key.ID)
+	}
+
+	var updated mcpKeyView
+	call("update_key", fmt.Sprintf(`{"id": %d.0, "max_number": 5e4, "expire_seconds": 1.2e2, "rate_limit_per_min": 30.0}`, key.ID), &updated)
+	if updated.MaxNumber != 50000 || updated.ExpireSeconds != 120 || updated.RateLimitPerMin != 30 {
+		t.Errorf("update_key stored max_number=%d expire_seconds=%d rate_limit_per_min=%d, want 50000, 120, 30",
+			updated.MaxNumber, updated.ExpireSeconds, updated.RateLimitPerMin)
+	}
+
+	// A number that is not an integer must still be refused, not truncated.
+	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "get_key", Arguments: json.RawMessage(fmt.Sprintf(`{"id": %d.5}`, key.ID)),
+	})
+	if err == nil && !res.IsError {
+		t.Error("get_key accepted a non-integer id")
 	}
 }
