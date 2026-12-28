@@ -115,4 +115,78 @@ describe('HISCalibrationPanel', () => {
     expect(wrapper.text()).toContain('Could not load')
     expect(wrapper.text()).not.toContain('HIS sampling is on for this key')
   })
+
+  describe('samples export', () => {
+    // jsdom implements neither object URLs nor navigation on a clicked link.
+    const createObjectURL = vi.fn(() => 'blob:samples')
+    const revokeObjectURL = vi.fn()
+    let clicked: HTMLAnchorElement[]
+
+    beforeEach(() => {
+      clicked = []
+      createObjectURL.mockClear()
+      revokeObjectURL.mockClear()
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }))
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        clicked.push(this)
+      })
+    })
+
+    function respond(samplesResponse: unknown) {
+      mockApi.get.mockImplementation((url: string) =>
+        url.includes('/his/samples')
+          ? samplesResponse instanceof Error
+            ? Promise.reject(samplesResponse)
+            : Promise.resolve(samplesResponse)
+          : Promise.resolve({ data: calibration(40) }),
+      )
+    }
+
+    it('downloads the CSV of this key under a name that says what it holds', async () => {
+      respond({ data: new Blob(['created_at\n']), headers: { 'x-gatecha-truncated': 'false' } })
+      const wrapper = mount(HISCalibrationPanel, { props: { keyId: 7 } })
+      await flushPromises()
+
+      await wrapper.get('button').trigger('click')
+      await flushPromises()
+
+      expect(mockApi.get).toHaveBeenCalledWith('/his/samples?days=30&format=csv&key_id=7', { responseType: 'blob' })
+      expect(clicked).toHaveLength(1)
+      expect(clicked[0].download).toBe('gatecha-his-samples-key-7-30d.csv')
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:samples')
+      // The file is not anonymous: the caption has to say what is still in it.
+      expect(wrapper.text()).toContain('time the submission was received')
+    })
+
+    it('says so when the export was cut to the most recent rows', async () => {
+      respond({ data: new Blob(['created_at\n']), headers: { 'x-gatecha-truncated': 'true' } })
+      const wrapper = mount(HISCalibrationPanel, { props: { keyId: 7 } })
+      await flushPromises()
+
+      await wrapper.get('button').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('Only the 10,000 most recent samples')
+    })
+
+    it('reports a failed export and downloads nothing', async () => {
+      respond(new Error('500'))
+      const wrapper = mount(HISCalibrationPanel, { props: { keyId: 7 } })
+      await flushPromises()
+
+      await wrapper.get('button').trigger('click')
+      await flushPromises()
+
+      expect(clicked).toHaveLength(0)
+      expect(wrapper.text()).toContain('The export failed')
+    })
+
+    it('offers no export when there is nothing to export', async () => {
+      mockApi.get.mockResolvedValue({ data: calibration(0) })
+      const wrapper = mount(HISCalibrationPanel, { props: { keyId: 7, observations: 0 } })
+      await flushPromises()
+
+      expect(wrapper.find('button').exists()).toBe(false)
+    })
+  })
 })

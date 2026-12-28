@@ -538,21 +538,10 @@ func (h *AdminHandler) KeyStats(w http.ResponseWriter, r *http.Request) {
 // Returns the score distribution and signal averages over stored HIS samples,
 // to help calibrate an enforcement threshold before any blocking is enabled.
 func (h *AdminHandler) HISCalibration(w http.ResponseWriter, r *http.Request) {
-	days := 30
-	if d := r.URL.Query().Get("days"); d != "" {
-		if parsed, err := strconv.Atoi(d); err == nil && parsed > 0 {
-			days = parsed
-		}
-	}
-
-	var keyID *int64
-	if k := r.URL.Query().Get("key_id"); k != "" {
-		parsed, err := strconv.ParseInt(k, 10, 64)
-		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": errInvalidKeyID})
-			return
-		}
-		keyID = &parsed
+	days, keyID, err := hisWindowFromQuery(r)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": errInvalidKeyID})
+		return
 	}
 
 	// The histogram's marker has to show the number this key actually applies,

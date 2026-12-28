@@ -106,3 +106,35 @@ func TestGetHISCalibration(t *testing.T) {
 		t.Errorf("all samples = %d, want 5", all.Samples)
 	}
 }
+
+// Past the limit the export keeps the newest rows and says so, still handing
+// them back oldest first.
+func TestListHISSamples_TruncatesToTheNewest(t *testing.T) {
+	db := newHISSampleTestDB(t)
+	now := time.Now().UTC()
+	for i := 1; i <= 4; i++ {
+		s := &HISSample{APIKeyID: 1, CreatedAt: now.Add(time.Duration(i-10) * time.Minute), DurationMs: i}
+		if err := db.Create(s).Error; err != nil {
+			t.Fatalf("insert %d: %v", i, err)
+		}
+	}
+
+	got, truncated, err := ListHISSamples(db, nil, 30, 3)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if !truncated {
+		t.Error("4 rows against a limit of 3 must report truncation")
+	}
+	if len(got) != 3 || got[0].DurationMs != 2 || got[2].DurationMs != 4 {
+		t.Errorf("got %+v, want rows 2, 3, 4 in that order", got)
+	}
+
+	got, truncated, err = ListHISSamples(db, nil, 30, 4)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if truncated || len(got) != 4 {
+		t.Errorf("exactly the limit is not a truncation: truncated=%v, %d rows", truncated, len(got))
+	}
+}

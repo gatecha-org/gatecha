@@ -50,6 +50,7 @@ const (
 	wNoPointerPath = 0.20 // solved without any pointer travel or touch
 	wInstantSolve  = 0.20 // window closed almost immediately
 	wInstantFirst  = 0.10 // first interaction landed implausibly fast
+	wPointerJump   = 0.50 // the whole pointer path is a single leap
 	mPointerTravel = 0.30 // credit for meaningful pointer travel
 	mKeyJitter     = 0.20 // credit for natural typing jitter
 
@@ -62,7 +63,40 @@ const (
 	instantFirstMs  = 50  // below this, the first event is suspiciously early
 	pointerTravelPx = 50.0
 	keyJitterMs     = 5.0
+
+	// A hand moving a mouse reports its path in many small steps: real
+	// submissions measured on production forms carry 200 to 360 pointer events
+	// at roughly 10 px each. Scripted input sets the pointer down where it needs
+	// it: the automated submissions on the same forms carry one or two events,
+	// 550 to 840 px apart. Travel is therefore only credited as human when it is
+	// spread over at least minPathEvents events averaging no more than
+	// maxPathStepPx each, and a path made of at most jumpMaxEvents events is
+	// counted against the sample. The two bounds are far apart on purpose: a
+	// quick flick to the submit button, or a collector that samples sparsely,
+	// lands in between, where it earns no credit and no penalty.
+	minPathEvents = 5
+	maxPathStepPx = 150.0
+	jumpMaxEvents = 2
 )
+
+// pointerPathIsSpread reports whether the pointer travel in s is made of enough
+// small steps to be read as a hand-driven path.
+func pointerPathIsSpread(s Signals) bool {
+	if s.PointerEvents < minPathEvents {
+		return false
+	}
+	// n events describe n-1 segments: the first one has no previous position.
+	return s.PointerDistance/float64(s.PointerEvents-1) <= maxPathStepPx
+}
+
+// pointerJumped reports whether s shows meaningful pointer travel covered in a
+// single leap. Touch input is left alone: successive taps legitimately report
+// positions far apart with nothing in between.
+func pointerJumped(s Signals) bool {
+	return s.Touches == 0 &&
+		s.PointerDistance > pointerTravelPx &&
+		s.PointerEvents <= jumpMaxEvents
+}
 
 // Score returns the estimated probability in [0,1] that the interaction
 // described by s was automated. Higher means more bot-like. Missing signals
@@ -97,8 +131,15 @@ func Score(s Signals) float64 {
 		score += wInstantFirst
 	}
 
+	// Stays below noEvidenceScore on its own: a visitor driving the page by
+	// voice control can produce the same leap, and must not score worse than
+	// the keyboard-only visitor who moved no pointer at all.
+	if pointerJumped(s) {
+		score += wPointerJump
+	}
+
 	// Human-leaning mitigations.
-	if s.PointerDistance > pointerTravelPx {
+	if s.PointerDistance > pointerTravelPx && pointerPathIsSpread(s) {
 		score -= mPointerTravel
 	}
 	if s.KeyIntervalStdevMs > keyJitterMs {
