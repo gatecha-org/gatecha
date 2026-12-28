@@ -190,7 +190,7 @@ function barClass(loValue: number, threshold: number): string {
         >
           {{ exportState === 'busy' ? 'Exporting…' : 'Export samples (CSV)' }}
         </button>
-        <p class="max-w-[60ch] text-xs text-muted" role="status">
+        <output class="block max-w-[60ch] text-xs text-muted">
           <template v-if="exportState === 'failed'">
             The export failed. Reload the page and try again; the instance log records the reason.
           </template>
@@ -201,7 +201,7 @@ function barClass(loValue: number, threshold: number): string {
             One row per scored submission over the last {{ DAYS }} days. Counts and timings only: no IP,
             no coordinates, no field contents, so the file is safe to attach to a bug report.
           </template>
-        </p>
+        </output>
       </div>
     </template>
 
