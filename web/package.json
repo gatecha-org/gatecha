@@ -14,14 +14,14 @@
   "dependencies": {
     "@fontsource-variable/overpass-mono": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
-    "altcha": "^3.9.0",
-    "axios": "^1.22.0",
-    "chart.js": "^4.6.3",
+    "altcha": "^3.9.2",
+    "axios": "^1.23.0",
+    "chart.js": "^4.6.4",
     "pinia": "^4.1.1",
     "tailwindcss": "^4.2.0",
-    "vue": "^3.5.47",
+    "vue": "^3.5.48",
     "vue-chartjs": "^5.3.7",
-    "vue-router": "^5.7.5"
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -32,9 +32,9 @@
     "@vue/tsconfig": "^0.9.1",
     "happy-dom": "^21.0.4",
     "typescript": "~6.0.3",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.0.0",
-    "vue-tsc": "^3.4.3"
+    "vue-tsc": "^3.4.4"
   },
   "overrides": {
     "js-beautify": {
