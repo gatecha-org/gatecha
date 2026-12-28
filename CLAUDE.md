@@ -84,4 +84,4 @@ npm --prefix web run test:e2e   # Browser smoke test of the login captcha agains
 
 Delivered, do not re-plan them: per-key rate limiting (`internal/api/ratelimit.go`),
 adaptive difficulty (`internal/api/adaptive.go`) and HIS scoring plus per-key
-enforcement (`internal/his/`, `APIKey.HISEnforce`/`HISThreshold`).
+enforcement (`internal/his/`, `APIKey.HISEnforce`/`HISThreshold`/`HISExpectTyping`).

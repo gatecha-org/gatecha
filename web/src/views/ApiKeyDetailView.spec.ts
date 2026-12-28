@@ -33,6 +33,7 @@ const mockKey = {
   his_sampling: false,
   his_enforce: false,
   his_threshold: 0.8,
+  his_expect_typing: false,
   stats_token_display: '',
   verify_secret_display: '',
   enabled: true,
@@ -155,6 +156,19 @@ describe('ApiKeyDetailView', () => {
     // to 0.5 that still advertised 0.8 would describe a policy it does not apply.
     expect(text).toContain('0.50')
     expect(text).toContain('bot_suspected')
+  })
+
+  it('shows whether the key expects typing', async () => {
+    mockApi.get.mockReset()
+    mockApi.get
+      .mockResolvedValueOnce({ data: { ...mockKey, his_expect_typing: true } })
+      .mockResolvedValue({ data: { days: [] } })
+    const wrapper = mountView()
+    await flushPromises()
+
+    const row = wrapper.findAll('dt').find((dt) => dt.text() === 'Form expects typing')
+    expect(row).toBeDefined()
+    expect(row!.element.nextElementSibling?.textContent?.trim()).toBe('On')
   })
 
   it('toggles key enabled state', async () => {

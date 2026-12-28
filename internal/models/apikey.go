@@ -51,6 +51,14 @@ type APIKey struct {
 	// their own histogram can and do lower this; operators who have not should
 	// not inherit a number that rejects their accessible traffic.
 	HISThreshold float64 `gorm:"not null;default:0.8" json:"his_threshold"`
+	// HISExpectTyping declares that a genuine submission of the form behind
+	// this key involves typing, so a sample carrying no keystroke at all is
+	// scored as suspected whatever else it shows. Off by default, and a
+	// statement only the operator can make: the server sees aggregates, not
+	// the form, and a bare widget beside a single button legitimately reports
+	// zero keystrokes. Like every HIS setting it changes a score; whether that
+	// score rejects anything is still HISEnforce's decision.
+	HISExpectTyping bool `gorm:"not null;default:false" json:"his_expect_typing"`
 	// StatsTokenHash is the SHA-256 of the key's read-only stats token (gs_),
 	// which lets a site's backend read this key's statistics without admin
 	// access. Nil when no token was issued: NULLs never collide in the unique
@@ -110,6 +118,7 @@ type UpdateAPIKeyParams struct {
 	HISSampling        bool
 	HISEnforce         bool
 	HISThreshold       float64
+	HISExpectTyping    bool
 	Enabled            bool
 }
 
@@ -236,8 +245,9 @@ func UpdateAPIKey(db *gorm.DB, id int64, params UpdateAPIKeyParams) error {
 		// at 0, which on an enforcing key would mean "reject everything". The
 		// handlers validate and refuse an out-of-range value long before here;
 		// this is the net under a caller who never named it at all.
-		"his_threshold": (&APIKey{HISThreshold: params.HISThreshold}).SuspectThreshold(),
-		"enabled":       params.Enabled,
+		"his_threshold":     (&APIKey{HISThreshold: params.HISThreshold}).SuspectThreshold(),
+		"his_expect_typing": params.HISExpectTyping,
+		"enabled":           params.Enabled,
 	}).Error
 }
 

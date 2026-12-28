@@ -143,3 +143,37 @@ func clamp01(v float64) float64 {
 	}
 	return v
 }
+
+// Options carries what the operator has declared about the form a sample comes
+// from. The signals alone cannot tell a form with five text fields from a bare
+// widget next to a single button, and the same sample means different things
+// on each.
+type Options struct {
+	// ExpectTyping states that a genuine submission of this form involves
+	// typing. A sample with no keystroke at all is then scored as suspected.
+	ExpectTyping bool
+}
+
+// wNoTyping is what a sample without a single keystroke is worth on a form
+// declared to expect typing. It is added after the base score has been clamped,
+// so no amount of pointer travel buys it back: the submissions this exists for
+// move a pointer convincingly and never press a key.
+//
+// It equals BotSuspectThreshold on purpose. A lower weight would only bite on a
+// key whose threshold had been lowered to meet it, and at 0.50 that threshold
+// also rejects the keyboard-only visitor who typed the whole form (no motion,
+// no pointer path, typing jitter: 0.50). Reaching the default threshold on its
+// own lets an operator switch this on without trading those visitors away.
+const wNoTyping = BotSuspectThreshold
+
+// ScoreWith is Score adjusted for what the operator declared in opts.
+//
+// A wholly empty sample is left at the no-evidence tier whatever opts says: it
+// reports that nothing was observed, not that nothing was typed.
+func ScoreWith(s Signals, opts Options) float64 {
+	score := Score(s)
+	if opts.ExpectTyping && s.Keydowns == 0 && s != (Signals{}) {
+		score = round2(clamp01(score + wNoTyping))
+	}
+	return score
+}

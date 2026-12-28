@@ -64,6 +64,11 @@ func assertUpgradeKeepsWorkingThreshold(t *testing.T, db *gorm.DB) {
 	if key.HISEnforce {
 		t.Error("his_enforce must default to off on an upgraded row")
 	}
+	// Nor may an upgrade declare, on the operator's behalf, that a form
+	// expects typing: on a bare widget that would suspect every visitor.
+	if key.HISExpectTyping {
+		t.Error("his_expect_typing must default to off on an upgraded row")
+	}
 	if got := key.SuspectThreshold(); got != models.DefaultHISThreshold {
 		t.Errorf("SuspectThreshold() = %v, want %v", got, models.DefaultHISThreshold)
 	}

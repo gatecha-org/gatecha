@@ -16,6 +16,8 @@ export interface APIKey {
   his_sampling: boolean
   his_enforce: boolean
   his_threshold: number
+  /** The form behind this key involves typing: a sample with no keystroke is suspected. */
+  his_expect_typing: boolean
   /** Leading characters of the key's stats token, empty when none is issued. */
   stats_token_display: string
   /** Leading characters of the key's verify secret, empty when none is issued. */
@@ -64,7 +66,7 @@ export const useApiKeysStore = defineStore('apikeys', () => {
     }
   }
 
-  async function createKey(payload: { name: string; domain: string; max_number: number; expire_seconds: number; algorithm?: string; rate_limit_per_min?: number; adaptive_difficulty?: boolean; his_sampling?: boolean; his_enforce?: boolean; his_threshold?: number }) {
+  async function createKey(payload: { name: string; domain: string; max_number: number; expire_seconds: number; algorithm?: string; rate_limit_per_min?: number; adaptive_difficulty?: boolean; his_sampling?: boolean; his_enforce?: boolean; his_threshold?: number; his_expect_typing?: boolean }) {
     const { data } = await api.post('/keys', payload)
     await fetchKeys()
     return data as APIKey

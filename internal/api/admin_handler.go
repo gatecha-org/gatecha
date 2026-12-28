@@ -192,7 +192,8 @@ func (h *AdminHandler) CreateKey(w http.ResponseWriter, r *http.Request) {
 		// float it made `{"his_threshold": 0}` indistinguishable from silence,
 		// so the caller was answered 201 with a policy they had not asked for,
 		// where the update path rejects the same body.
-		HISThreshold *float64 `json:"his_threshold"`
+		HISThreshold    *float64 `json:"his_threshold"`
+		HISExpectTyping bool     `json:"his_expect_typing"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": errInvalidRequest})
@@ -213,7 +214,7 @@ func (h *AdminHandler) CreateKey(w http.ResponseWriter, r *http.Request) {
 	// CreateAPIKey keeps its narrow signature; apply the optional advanced levers
 	// as a follow-up update so create stays a single source of defaults.
 	hisThreshold := orNil(req.HISThreshold, key.SuspectThreshold())
-	if req.RateLimitPerMin > 0 || req.AdaptiveDifficulty || req.HISSampling || req.HISEnforce || req.HISThreshold != nil {
+	if req.RateLimitPerMin > 0 || req.AdaptiveDifficulty || req.HISSampling || req.HISEnforce || req.HISThreshold != nil || req.HISExpectTyping {
 		if err := models.UpdateAPIKey(h.DB, key.ID, models.UpdateAPIKeyParams{
 			Name:               key.Name,
 			Domain:             key.Domain,
@@ -225,6 +226,7 @@ func (h *AdminHandler) CreateKey(w http.ResponseWriter, r *http.Request) {
 			HISSampling:        req.HISSampling,
 			HISEnforce:         req.HISEnforce,
 			HISThreshold:       hisThreshold,
+			HISExpectTyping:    req.HISExpectTyping,
 			Enabled:            key.Enabled,
 		}); err != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to create key"})
@@ -235,6 +237,7 @@ func (h *AdminHandler) CreateKey(w http.ResponseWriter, r *http.Request) {
 		key.HISSampling = req.HISSampling
 		key.HISEnforce = req.HISEnforce
 		key.HISThreshold = hisThreshold
+		key.HISExpectTyping = req.HISExpectTyping
 	}
 
 	writeJSON(w, http.StatusCreated, key)
@@ -276,6 +279,7 @@ func (h *AdminHandler) UpdateKey(w http.ResponseWriter, r *http.Request) {
 		HISSampling        *bool    `json:"his_sampling"`
 		HISEnforce         *bool    `json:"his_enforce"`
 		HISThreshold       *float64 `json:"his_threshold"`
+		HISExpectTyping    *bool    `json:"his_expect_typing"`
 		Enabled            *bool    `json:"enabled"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -305,13 +309,14 @@ func (h *AdminHandler) UpdateKey(w http.ResponseWriter, r *http.Request) {
 		Algorithm:     orZero(req.Algorithm, existing.Algorithm),
 		// These arrive as pointers because their zero value is meaningful:
 		// rate_limit_per_min 0 disables the per-key limit, and false is a real
-		// setting for the three switches, so "omitted" cannot be inferred from
+		// setting for the switches, so "omitted" cannot be inferred from
 		// the value itself.
 		RateLimitPerMin:    orNil(req.RateLimitPerMin, existing.RateLimitPerMin),
 		AdaptiveDifficulty: orNil(req.AdaptiveDifficulty, existing.AdaptiveDifficulty),
 		HISSampling:        orNil(req.HISSampling, existing.HISSampling),
 		HISEnforce:         orNil(req.HISEnforce, existing.HISEnforce),
 		HISThreshold:       orNil(req.HISThreshold, existing.SuspectThreshold()),
+		HISExpectTyping:    orNil(req.HISExpectTyping, existing.HISExpectTyping),
 		Enabled:            orNil(req.Enabled, existing.Enabled),
 	}); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to update key"})

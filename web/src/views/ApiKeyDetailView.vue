@@ -260,6 +260,15 @@ const hisTotals = computed(() => ({
           </dd>
         </div>
         <div>
+          <dt class="text-sm font-medium text-muted">Form expects typing</dt>
+          <dd class="mt-1">
+            <span
+              :class="key.his_expect_typing ? 'bg-ok-soft text-ok' : 'bg-sunken text-ink-2'"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+            >{{ key.his_expect_typing ? 'On' : 'Off' }}</span>
+          </dd>
+        </div>
+        <div>
           <dt class="text-sm font-medium text-muted">Block suspected bots</dt>
           <dd class="mt-1">
             <span

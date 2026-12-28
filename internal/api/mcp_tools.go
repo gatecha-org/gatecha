@@ -30,6 +30,7 @@ type mcpKeyView struct {
 	HISSampling        bool    `json:"his_sampling"`
 	HISEnforce         bool    `json:"his_enforce"`
 	HISThreshold       float64 `json:"his_threshold"`
+	HISExpectTyping    bool    `json:"his_expect_typing"`
 	CreatedAt          string  `json:"created_at"`
 	UpdatedAt          string  `json:"updated_at"`
 }
@@ -49,6 +50,7 @@ func mcpViewOf(key *models.APIKey) mcpKeyView {
 		HISSampling:        key.HISSampling,
 		HISEnforce:         key.HISEnforce,
 		HISThreshold:       key.SuspectThreshold(),
+		HISExpectTyping:    key.HISExpectTyping,
 		CreatedAt:          key.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:          key.UpdatedAt.UTC().Format(time.RFC3339),
 	}
@@ -148,6 +150,7 @@ type updateKeyInput struct {
 	HISSampling        *bool    `json:"his_sampling,omitempty" jsonschema:"omit to leave unchanged"`
 	HISEnforce         *bool    `json:"his_enforce,omitempty" jsonschema:"reject verifications whose HIS score reaches his_threshold; off by default; omit to leave unchanged"`
 	HISThreshold       *float64 `json:"his_threshold,omitempty" jsonschema:"score in (0,1] at or above which this key treats a sample as automation; higher means more bot-like; default 0.8; omit to leave unchanged"`
+	HISExpectTyping    *bool    `json:"his_expect_typing,omitempty" jsonschema:"declare that the form behind this key involves typing, so a sample with zero keystrokes scores at least 0.8; off by default; omit to leave unchanged"`
 }
 
 type keyIDInput struct {
@@ -279,6 +282,9 @@ func mcpUpdateFields(in updateKeyInput) map[string]any {
 	// letting an out-of-range value through or dropping it in silence.
 	if in.HISThreshold != nil {
 		fields["his_threshold"] = *in.HISThreshold
+	}
+	if in.HISExpectTyping != nil {
+		fields["his_expect_typing"] = *in.HISExpectTyping
 	}
 	return fields
 }

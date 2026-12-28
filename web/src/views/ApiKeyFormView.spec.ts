@@ -162,4 +162,46 @@ describe('ApiKeyFormView', () => {
       adaptive_difficulty: true,
     }))
   })
+
+  it('leaves "Form expects typing" off unless ticked, and submits it when ticked', async () => {
+    mockApi.post.mockResolvedValue({ data: { key_id: 'gk_x', hmac_secret: 's' } })
+    mockApi.get.mockResolvedValue({ data: { keys: [] } })
+
+    const wrapper = mountView()
+    expect((wrapper.find('#key-his-expect-typing').element as HTMLInputElement).checked).toBe(false)
+    // The false positives are part of the decision, so they are on the form.
+    expect(wrapper.text()).toContain('autofill')
+
+    await wrapper.find('#key-name').setValue('Contact form')
+    await wrapper.find('#key-his-expect-typing').setValue(true)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mockApi.post).toHaveBeenCalledWith('/keys', expect.objectContaining({
+      his_expect_typing: true,
+    }))
+  })
+
+  it('loads the stored "Form expects typing" value in edit mode and sends it back', async () => {
+    mockRoute.name = 'keys-edit'
+    mockRoute.params = { id: '1' }
+    mockApi.get.mockResolvedValue({
+      data: {
+        id: 1, name: 'Existing', domain: '', max_number: 50000, expire_seconds: 120, algorithm: 'SHA-256',
+        his_expect_typing: true, keys: [],
+      },
+    })
+    mockApi.put.mockResolvedValue({ data: {} })
+
+    const wrapper = mountView()
+    await flushPromises()
+    expect((wrapper.find('#key-his-expect-typing').element as HTMLInputElement).checked).toBe(true)
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mockApi.put).toHaveBeenCalledWith('/keys/1', expect.objectContaining({
+      his_expect_typing: true,
+    }))
+  })
 })

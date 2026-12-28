@@ -278,6 +278,32 @@ Two things to know before picking a threshold:
 The fields ride along with failed verifications as well, which are often the ones
 worth inspecting.
 
+#### Forms that expect typing
+
+Automation that drives a real browser can move a pointer and scroll convincingly
+and still never press a key: it sets the field values directly. On a contact or
+signup form that is the one thing a genuine visitor does not do. The score cannot
+use it by default, because the server sees counts and not the form, and a bare
+widget beside a single button legitimately reports zero keystrokes.
+
+So it is a per-key statement you make: **Form expects typing**, off by default, on
+the key's edit page (`his_expect_typing` in the admin API). With it on, a sample
+with `keydowns: 0` scores at least `0.80`, whatever its pointer movement. That is
+the default suspect threshold, so such a submission is reported as suspected, and
+rejected if the key also blocks, without lowering the threshold for everyone else.
+A visitor who types the whole form from the keyboard without touching a mouse
+scores `0.50` and is not affected.
+
+It changes nothing for a request that carried no `his_signals`, and nothing for a
+sample that is entirely empty: that one says the collector observed nothing, not
+that nothing was typed.
+
+It will also suspect real visitors who complete every field without a keystroke:
+browser autofill or a password manager filling the whole form, text pasted with
+the mouse, dictation. A free-text message field makes the first of these unlikely;
+none of them is impossible. Run it in Monitor mode first and read the exported
+samples before you let it block.
+
 #### Blocking on the score
 
 Once you have read your own histogram, a key can reject suspected requests itself

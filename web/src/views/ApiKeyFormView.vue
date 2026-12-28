@@ -22,6 +22,7 @@ const form = ref({
   his_sampling: false,
   his_enforce: false,
   his_threshold: 0.8,
+  his_expect_typing: false,
 })
 
 const error = ref('')
@@ -43,6 +44,7 @@ onMounted(async () => {
       his_sampling: key.his_sampling,
       his_enforce: key.his_enforce,
       his_threshold: key.his_threshold,
+      his_expect_typing: key.his_expect_typing,
     }
   }
 })
@@ -220,6 +222,28 @@ async function handleSubmit() {
         <label for="key-his-sampling" class="text-sm">
           <span class="font-medium text-ink-2">HIS sampling</span>
           <span class="block max-w-[52ch] text-xs text-muted">Stores each scored interaction sample (privacy-preserving aggregates only — no IP, coordinates or key contents) so HIS enforcement thresholds can be calibrated on real traffic. Samples are pruned after the retention window.</span>
+        </label>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <input
+          id="key-his-expect-typing"
+          v-model="form.his_expect_typing"
+          type="checkbox"
+          class="mt-0.5 h-5 w-5 shrink-0 rounded border-rule-strong text-link focus:ring-focus"
+        />
+        <label for="key-his-expect-typing" class="text-sm">
+          <span class="font-medium text-ink-2">Form expects typing</span>
+          <span class="block max-w-[52ch] text-xs text-muted">
+            Tick this when a genuine submission of the protected form involves typing, as on a
+            contact or signup form. A submission that arrives without a single keystroke then scores
+            at least 0.80, however convincing its pointer movement. Leave it off for a form that can
+            be completed without the keyboard.
+            <span class="block mt-1">
+              It also suspects real visitors who fill every field by browser autofill, by pasting
+              with the mouse or by dictation.
+            </span>
+          </span>
         </label>
       </div>
 

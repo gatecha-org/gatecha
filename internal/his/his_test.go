@@ -102,3 +102,68 @@ func TestScore_EmptySampleIsNotEvidenceButSilenceIs(t *testing.T) {
 		t.Errorf("a collector reporting no interaction should be suspected, got %v", reported)
 	}
 }
+
+// Shape reported in #309: a pointer path that reads as hand-driven, scrolling,
+// an unhurried window, and not one keystroke. It scores 0 on its own.
+func typelessSample() Signals {
+	return Signals{DurationMs: 29050, TimeToFirstMs: 1821, PointerEvents: 162, PointerDistance: 6465, Scrolls: 5}
+}
+
+func TestScoreWith_NoOptionsIsScore(t *testing.T) {
+	for _, s := range []Signals{{}, typelessSample(), {DurationMs: 10, TimeToFirstMs: -1}} {
+		if got, want := ScoreWith(s, Options{}), Score(s); got != want {
+			t.Errorf("ScoreWith(%+v, no options) = %v, want Score = %v", s, got, want)
+		}
+	}
+}
+
+func TestScoreWith_ExpectTypingSuspectsATypelessSample(t *testing.T) {
+	s := typelessSample()
+	if got := Score(s); got != 0 {
+		t.Fatalf("precondition: the sample should score 0 on its own, got %v", got)
+	}
+	got := ScoreWith(s, Options{ExpectTyping: true})
+	if got != wNoTyping {
+		t.Errorf("typeless sample = %v, want %v", got, wNoTyping)
+	}
+	if !IsBotSuspected(got) {
+		t.Errorf("typeless sample on a form expecting typing must be suspected at the default threshold, got %v", got)
+	}
+}
+
+func TestScoreWith_ExpectTypingLeavesTypedSamplesAlone(t *testing.T) {
+	opts := Options{ExpectTyping: true}
+
+	// One keystroke is typing: pasting with the keyboard produces two.
+	pasted := typelessSample()
+	pasted.Keydowns = 2
+	if got := ScoreWith(pasted, opts); got != 0 {
+		t.Errorf("sample with keystrokes = %v, want 0", got)
+	}
+
+	// The visitor this weight was sized around: keyboard only, typed the form.
+	keyboardOnly := Signals{DurationMs: 40000, TimeToFirstMs: 900, Keydowns: 180, KeyIntervalStdevMs: 140}
+	got := ScoreWith(keyboardOnly, opts)
+	if got != Score(keyboardOnly) {
+		t.Errorf("keyboard-only typist = %v, want it unchanged at %v", got, Score(keyboardOnly))
+	}
+	if IsBotSuspected(got) {
+		t.Errorf("keyboard-only typist must stay under the default threshold, got %v", got)
+	}
+}
+
+func TestScoreWith_ExpectTypingStacksAndClamps(t *testing.T) {
+	// No motion, no pointer path, no keystroke: 0.70 + 0.80 stops at 1.
+	silent := Signals{DurationMs: 20000, TimeToFirstMs: -1}
+	if got := ScoreWith(silent, Options{ExpectTyping: true}); got != 1 {
+		t.Errorf("silent sample = %v, want 1", got)
+	}
+}
+
+// An empty sample says the collector saw nothing, which is not the same claim
+// as "nothing was typed".
+func TestScoreWith_ExpectTypingKeepsEmptySampleAtNoEvidence(t *testing.T) {
+	if got := ScoreWith(Signals{}, Options{ExpectTyping: true}); got != noEvidenceScore {
+		t.Errorf("empty sample = %v, want the no-evidence tier %v", got, noEvidenceScore)
+	}
+}

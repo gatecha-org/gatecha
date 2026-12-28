@@ -27,7 +27,7 @@ func recordHISMonitor(db *gorm.DB, key *models.APIKey, signals *his.Signals) *hi
 	if key == nil || signals == nil {
 		return nil
 	}
-	score := his.Score(*signals)
+	score := his.ScoreWith(*signals, his.Options{ExpectTyping: key.HISExpectTyping})
 	// The key's own threshold, not the package default: one number decides what
 	// this key calls automation, so the counters, the reported flag, the
 	// calibration marker and any enforcement all agree with each other.
