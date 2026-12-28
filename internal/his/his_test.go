@@ -192,3 +192,27 @@ func TestScore_PointerJumpStaysBelowNoEvidence(t *testing.T) {
 		t.Errorf("pointer jump alone = %v, want below %v", got, noEvidenceScore)
 	}
 }
+
+// From a base of 0 a wrongly granted credit is invisible, since the score is
+// floored there. Against the fast-window penalty, one pixel past the average
+// step limit has to cost the credit.
+func TestScore_TravelCreditStopsAtTheStepLimit(t *testing.T) {
+	s := Signals{DurationMs: 150, TimeToFirstMs: 60, Scrolls: 1, PointerEvents: 5, PointerDistance: 601}
+	if got := Score(s); got != wInstantSolve {
+		t.Errorf("4 steps averaging over 150 px = %v, want %v with no credit", got, wInstantSolve)
+	}
+}
+
+// A jump is only kept under the suspect threshold on its own. Landing inside
+// an instant window with an instant first event, it stacks to exactly the
+// default threshold and is suspected.
+func TestScore_PointerJumpStacksWithTimingPenalties(t *testing.T) {
+	s := Signals{DurationMs: 150, TimeToFirstMs: 20, PointerEvents: 2, PointerDistance: 840}
+	got := Score(s)
+	if got != 0.8 {
+		t.Errorf("jump in an instant window = %v, want 0.8", got)
+	}
+	if !IsBotSuspected(got) {
+		t.Errorf("jump in an instant window should be suspected, got %v", got)
+	}
+}
