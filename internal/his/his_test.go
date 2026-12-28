@@ -102,3 +102,93 @@ func TestScore_EmptySampleIsNotEvidenceButSilenceIs(t *testing.T) {
 		t.Errorf("a collector reporting no interaction should be suspected, got %v", reported)
 	}
 }
+
+// Shape of the automated submissions seen on production forms (#309): scroll
+// activity, no keystrokes, and a pointer "path" of several hundred pixels made
+// of two events. Before the fix the travel credit brought this to 0, the most
+// human score there is.
+func TestScore_PointerJumpIsNotCreditedAsTravel(t *testing.T) {
+	jump := Signals{
+		DurationMs:      8471,
+		TimeToFirstMs:   104,
+		PointerEvents:   2,
+		PointerDistance: 840,
+		Scrolls:         5,
+	}
+	if got := Score(jump); got != wPointerJump {
+		t.Errorf("pointer jump = %v, want %v", got, wPointerJump)
+	}
+}
+
+// The same distance travelled by hand, as measured on real submissions, keeps
+// scoring 0.
+func TestScore_SpreadPointerPathStillScoresZero(t *testing.T) {
+	human := Signals{
+		DurationMs:         19021,
+		TimeToFirstMs:      20,
+		PointerEvents:      204,
+		PointerDistance:    2520,
+		Keydowns:           46,
+		KeyIntervalStdevMs: 236,
+	}
+	if got := Score(human); got != 0 {
+		t.Errorf("hand-driven path = %v, want 0", got)
+	}
+}
+
+func TestScore_PointerPathBoundaries(t *testing.T) {
+	base := Signals{DurationMs: 5000, TimeToFirstMs: 800, Scrolls: 1}
+	tests := []struct {
+		name     string
+		events   int
+		distance float64
+		touches  int
+		want     float64
+	}{
+		// A quick flick: too few, too long steps for credit, too many for a jump.
+		{"flick earns neither credit nor penalty", 4, 900, 0, 0},
+		{"enough events but steps too long", 5, 601, 0, 0},
+		{"three events are not a jump", 3, 840, 0, 0},
+		{"two events are a jump", 2, 840, 0, wPointerJump},
+		{"one event carrying a distance is a jump", 1, 840, 0, wPointerJump},
+		// At or under pointerTravelPx there is no meaningful travel to judge.
+		{"short hop is not a jump", 2, 50, 0, 0},
+		{"taps far apart are left alone", 2, 840, 2, 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := base
+			s.PointerEvents, s.PointerDistance, s.Touches = tc.events, tc.distance, tc.touches
+			if got := Score(s); got != tc.want {
+				t.Errorf("Score = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// The credit itself is only visible against a penalty: a fast window costs
+// 0.20, and travel spread over enough small steps is what cancels it.
+func TestScore_TravelCreditNeedsASpreadPath(t *testing.T) {
+	fast := Signals{DurationMs: 150, TimeToFirstMs: 60, Scrolls: 1}
+
+	spread := fast
+	spread.PointerEvents, spread.PointerDistance = 5, 600 // 4 steps of 150 px
+	if got := Score(spread); got != 0 {
+		t.Errorf("spread path = %v, want the credit to cancel the fast window", got)
+	}
+
+	sparse := fast
+	sparse.PointerEvents, sparse.PointerDistance = 4, 600
+	if got := Score(sparse); got != wInstantSolve {
+		t.Errorf("sparse path = %v, want %v with no credit", got, wInstantSolve)
+	}
+}
+
+// A jump alone must stay under the no-evidence tier, so that it never ranks a
+// visitor above the one whose collector observed nothing.
+func TestScore_PointerJumpStaysBelowNoEvidence(t *testing.T) {
+	got := Score(Signals{DurationMs: 5000, TimeToFirstMs: 800, PointerEvents: 2, PointerDistance: 840})
+	if got >= noEvidenceScore {
+		t.Errorf("pointer jump alone = %v, want below %v", got, noEvidenceScore)
+	}
+}

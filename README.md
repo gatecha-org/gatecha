@@ -219,6 +219,11 @@ To build your own collector, `his_signals` is this object, all numeric:
 | `keydowns` | Key-down events |
 | `key_interval_stdev_ms` | Standard deviation of inter-keydown intervals |
 
+Count every pointer move you observe rather than a thinned-out sample. Pointer
+travel only counts as human when it is spread over many small steps (at least 5
+events averaging 150 px or less), and a path of more than 50 px reported in one or
+two events, with no touch, is scored as a scripted jump.
+
 #### Checking that the signals actually arrive
 
 The collector fails quietly by design: a form that never gets a hidden field just
