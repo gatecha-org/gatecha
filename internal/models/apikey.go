@@ -52,8 +52,8 @@ type APIKey struct {
 	// not inherit a number that rejects their accessible traffic.
 	HISThreshold float64 `gorm:"not null;default:0.8" json:"his_threshold"`
 	// HISExpectTyping declares that a genuine submission of the form behind
-	// this key involves typing, so a sample carrying no keystroke at all is
-	// scored as suspected whatever else it shows. Off by default, and a
+	// this key involves typing, so a non-empty sample carrying no keystroke
+	// scores at least 0.80 whatever else it shows. Off by default, and a
 	// statement only the operator can make: the server sees aggregates, not
 	// the form, and a bare widget beside a single button legitimately reports
 	// zero keystrokes. Like every HIS setting it changes a score; whether that

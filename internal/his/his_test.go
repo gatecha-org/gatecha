@@ -167,3 +167,26 @@ func TestScoreWith_ExpectTypingKeepsEmptySampleAtNoEvidence(t *testing.T) {
 		t.Errorf("empty sample = %v, want the no-evidence tier %v", got, noEvidenceScore)
 	}
 }
+
+// The setting raises a score; suspicion stays the threshold's call. A key that
+// raised its threshold above the weight does not suspect on this ground alone.
+func TestScoreWith_ExpectTypingDoesNotOverrideAHigherThreshold(t *testing.T) {
+	got := ScoreWith(typelessSample(), Options{ExpectTyping: true})
+	if IsBotSuspectedAt(got, 0.9) {
+		t.Errorf("score %v must not be suspected at a 0.9 threshold", got)
+	}
+}
+
+// Two keystrokes give one interval and so no measurable rhythm: the typing
+// credit is not earned and a keyboard-only sample stays at the no-motion tier,
+// with or without the setting, and under the default threshold.
+func TestScoreWith_ExpectTypingLeavesAShortKeyboardOnlySampleAtNoMotion(t *testing.T) {
+	s := Signals{DurationMs: 40000, TimeToFirstMs: 900, Keydowns: 2}
+	got := ScoreWith(s, Options{ExpectTyping: true})
+	if got != Score(s) || got != noEvidenceScore {
+		t.Errorf("short keyboard-only sample = %v, want it unchanged at %v", got, noEvidenceScore)
+	}
+	if IsBotSuspected(got) {
+		t.Errorf("short keyboard-only sample must stay under the default threshold, got %v", got)
+	}
+}

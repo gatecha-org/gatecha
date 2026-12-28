@@ -150,7 +150,9 @@ func clamp01(v float64) float64 {
 // on each.
 type Options struct {
 	// ExpectTyping states that a genuine submission of this form involves
-	// typing. A sample with no keystroke at all is then scored as suspected.
+	// typing. A non-empty sample with no keystroke then scores at least
+	// wNoTyping. Whether that is suspected is the key's threshold to say: it is
+	// at the default one, and not on a key that raised its threshold above it.
 	ExpectTyping bool
 }
 

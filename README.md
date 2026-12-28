@@ -289,10 +289,14 @@ widget beside a single button legitimately reports zero keystrokes.
 So it is a per-key statement you make: **Form expects typing**, off by default, on
 the key's edit page (`his_expect_typing` in the admin API). With it on, a sample
 with `keydowns: 0` scores at least `0.80`, whatever its pointer movement. That is
-the default suspect threshold, so such a submission is reported as suspected, and
-rejected if the key also blocks, without lowering the threshold for everyone else.
-A visitor who types the whole form from the keyboard without touching a mouse
-scores `0.50` and is not affected.
+the default suspect threshold, so on a key that kept it such a submission is
+reported as suspected, and rejected if the key also blocks, without lowering the
+threshold for everyone else. A key whose threshold was raised above `0.80` will
+not suspect it on this ground alone.
+A sample with any keystroke keeps the score it had. A visitor who types the whole
+form from the keyboard without touching a mouse typically scores `0.50` (`0.70`
+when they pressed too few keys to show a typing rhythm), below the default
+threshold either way.
 
 It changes nothing for a request that carried no `his_signals`, and nothing for a
 sample that is entirely empty: that one says the collector observed nothing, not
