@@ -94,6 +94,9 @@ func writeHISSamplesCSV(w http.ResponseWriter, samples []models.HISSample, trunc
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="gatecha-his-samples-%s-%dd.csv"`, scope, days))
 	w.Header().Set(truncatedHeader, strconv.FormatBool(truncated))
+	// Same policy as writeJSON: an authenticated, per-request payload that no
+	// browser or intermediary should keep.
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 
 	cw := csv.NewWriter(w)

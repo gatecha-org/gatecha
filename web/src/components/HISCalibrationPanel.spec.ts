@@ -154,7 +154,8 @@ describe('HISCalibrationPanel', () => {
       expect(clicked).toHaveLength(1)
       expect(clicked[0].download).toBe('gatecha-his-samples-key-7-30d.csv')
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:samples')
-      expect(wrapper.text()).toContain('safe to attach to a bug report')
+      // The file is not anonymous: the caption has to say what is still in it.
+      expect(wrapper.text()).toContain('time the submission was received')
     })
 
     it('says so when the export was cut to the most recent rows', async () => {

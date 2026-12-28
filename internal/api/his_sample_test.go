@@ -157,6 +157,9 @@ func TestHISSamplesExport_CSV(t *testing.T) {
 	if cd := w.Header().Get("Content-Disposition"); cd != wantName {
 		t.Errorf("Content-Disposition = %q, want %q", cd, wantName)
 	}
+	if cc := w.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control = %q, want no-store like every other admin response", cc)
+	}
 	if tr := w.Header().Get(truncatedHeader); tr != "false" {
 		t.Errorf("%s = %q, want false", truncatedHeader, tr)
 	}

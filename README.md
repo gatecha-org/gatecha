@@ -244,9 +244,12 @@ Three more places worth a glance:
 
 The histogram shows where scores fall, not why. To see why, the **Export samples
 (CSV)** button under it downloads the stored samples of the last 30 days: one row
-per scored submission, with its score and the eight signals above. It holds counts
-and timings only, no IP, no coordinates and no field contents, so it can be
-attached to a bug report as is. Each score is the one given when the submission
+per scored submission, with its score and the eight signals above. It holds no IP,
+no coordinates and no field contents. It does hold the time each submission was
+received, to the second, and the numeric ID of the key: someone who knows when a
+given person submitted the form can find their row. Before attaching it to a
+public bug report, keep only the rows that matter, or drop the `created_at`
+column if the times are not needed. Each score is the one given when the submission
 came in; rows stored before a GateCHA upgrade keep the score of the version that
 scored them.
 

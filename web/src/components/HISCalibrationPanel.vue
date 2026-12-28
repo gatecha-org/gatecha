@@ -198,8 +198,9 @@ function barClass(loValue: number, threshold: number): string {
             Only the 10,000 most recent samples were exported; older ones in the window were left out.
           </template>
           <template v-else>
-            One row per scored submission over the last {{ DAYS }} days. Counts and timings only: no IP,
-            no coordinates, no field contents, so the file is safe to attach to a bug report.
+            One row per scored submission over the last {{ DAYS }} days: no IP, no coordinates, no field
+            contents. Each row does carry the time the submission was received, so trim the file before
+            posting it publicly.
           </template>
         </output>
       </div>
