@@ -67,6 +67,24 @@ async function fetchHISCalibration(keyId?: number, days = 30): Promise<HISCalibr
   return data as HISCalibration
 }
 
+export interface HISSamplesExport {
+  csv: Blob
+  /** The window held more rows than one export carries; the oldest were left out. */
+  truncated: boolean
+}
+
+/**
+ * The rows behind the calibration histogram, as CSV. Fetched through the API
+ * client rather than linked to, because the endpoint needs the bearer token and
+ * a plain `<a href>` would not send it.
+ */
+async function fetchHISSamplesCSV(keyId?: number, days = 30): Promise<HISSamplesExport> {
+  const params = new URLSearchParams({ days: String(days), format: 'csv' })
+  if (keyId != null) params.set('key_id', String(keyId))
+  const res = await api.get(`/his/samples?${params.toString()}`, { responseType: 'blob' })
+  return { csv: res.data as Blob, truncated: res.headers?.['x-gatecha-truncated'] === 'true' }
+}
+
 export const useStatsStore = defineStore('stats', () => {
   const overview = ref<StatsOverview | null>(null)
   const keyStats = ref<DailyStat[]>([])
@@ -108,5 +126,6 @@ export const useStatsStore = defineStore('stats', () => {
     fetchKeyStats,
     fetchKeysSummary,
     fetchHISCalibration,
+    fetchHISSamplesCSV,
   }
 })

@@ -1,6 +1,7 @@
 package models
 
 import (
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -139,4 +140,30 @@ func GetHISCalibration(db *gorm.DB, apiKeyID *int64, days int, threshold float64
 	}
 
 	return cal, nil
+}
+
+// HISSamplesExportLimit caps one export. A busy key can store far more rows
+// than anyone will read in a spreadsheet or attach to a bug report, and the
+// export is built in memory.
+const HISSamplesExportLimit = 10000
+
+// ListHISSamples returns the stored samples of the last `days`, oldest first,
+// for export. When apiKeyID is nil it spans every key. At most limit rows come
+// back, and they are the most recent ones: truncated reports that older rows in
+// the window were left out.
+func ListHISSamples(db *gorm.DB, apiKeyID *int64, days, limit int) (samples []HISSample, truncated bool, err error) {
+	q := db.Where("created_at >= ?", time.Now().UTC().AddDate(0, 0, -days))
+	if apiKeyID != nil {
+		q = q.Where("api_key_id = ?", *apiKeyID)
+	}
+	// Newest first so the limit drops the oldest rows; one extra row tells a
+	// full page from a truncated one without a second COUNT query.
+	if err := q.Order("created_at DESC, id DESC").Limit(limit + 1).Find(&samples).Error; err != nil {
+		return nil, false, err
+	}
+	if len(samples) > limit {
+		samples, truncated = samples[:limit], true
+	}
+	slices.Reverse(samples)
+	return samples, truncated, nil
 }

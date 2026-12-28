@@ -34,6 +34,31 @@ onMounted(async () => {
   }
 })
 
+type ExportState = 'idle' | 'busy' | 'truncated' | 'failed'
+const exportState = ref<ExportState>('idle')
+
+/**
+ * Downloads the samples behind the histogram. The file name is built here
+ * rather than read from Content-Disposition: it is the same name, and it spares
+ * parsing a header for something this component already knows.
+ */
+async function exportSamples() {
+  exportState.value = 'busy'
+  try {
+    const { csv, truncated } = await stats.fetchHISSamplesCSV(props.keyId, DAYS)
+    const scope = props.keyId == null ? 'all-keys' : `key-${props.keyId}`
+    const url = URL.createObjectURL(csv)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `gatecha-his-samples-${scope}-${DAYS}d.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+    exportState.value = truncated ? 'truncated' : 'idle'
+  } catch {
+    exportState.value = 'failed'
+  }
+}
+
 const maxCount = computed(() => (cal.value?.score_histogram ?? []).reduce((m, b) => Math.max(m, b.count), 0) || 1)
 
 const suspectedPct = computed(() => {
@@ -152,6 +177,31 @@ function barClass(loValue: number, threshold: number): string {
           <span aria-hidden="true">▲</span>
           <span class="whitespace-nowrap">threshold {{ cal.threshold.toFixed(2) }}</span>
         </span>
+      </div>
+
+      <!-- The histogram says where scores fall, never why. The rows say why:
+           one line per submission with the signals the scorer saw. -->
+      <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-4">
+        <button
+          type="button"
+          :disabled="exportState === 'busy'"
+          class="px-4 py-2 border border-rule-strong bg-panel text-ink text-sm font-semibold rounded-md hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
+          @click="exportSamples"
+        >
+          {{ exportState === 'busy' ? 'Exporting…' : 'Export samples (CSV)' }}
+        </button>
+        <p class="max-w-[60ch] text-xs text-muted" role="status">
+          <template v-if="exportState === 'failed'">
+            The export failed. Reload the page and try again; the instance log records the reason.
+          </template>
+          <template v-else-if="exportState === 'truncated'">
+            Only the 10,000 most recent samples were exported; older ones in the window were left out.
+          </template>
+          <template v-else>
+            One row per scored submission over the last {{ DAYS }} days. Counts and timings only: no IP,
+            no coordinates, no field contents, so the file is safe to attach to a bug report.
+          </template>
+        </p>
       </div>
     </template>
 

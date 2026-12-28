@@ -163,6 +163,8 @@ func mountAdminAPI(r chi.Router, db *gorm.DB, secretKey string, cfg RouterConfig
 
 		// HIS sampling calibration (score distribution over stored samples)
 		r.Get("/his/calibration", adminHandler.HISCalibration)
+		// The rows behind that histogram, as JSON or CSV
+		r.Get("/his/samples", adminHandler.HISSamples)
 	})
 }
 

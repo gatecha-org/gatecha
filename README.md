@@ -240,6 +240,28 @@ Three more places worth a glance:
   on, and only stores samples from that moment forward, so a freshly enabled key
   shows nothing until new traffic arrives.
 
+#### Exporting the samples
+
+The histogram shows where scores fall, not why. To see why, the **Export samples
+(CSV)** button under it downloads the stored samples of the last 30 days: one row
+per scored submission, with its score and the eight signals above. It holds counts
+and timings only, no IP, no coordinates and no field contents, so it can be
+attached to a bug report as is. Each score is the one given when the submission
+came in; rows stored before a GateCHA upgrade keep the score of the version that
+scored them.
+
+The same rows are available from the admin API, as JSON by default:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://captcha.example.com/api/admin/his/samples?key_id=1&days=30&format=csv"
+```
+
+`key_id` is optional (every key when omitted), `days` defaults to 30 and `format`
+to `json`. One export carries at most the 10,000 most recent samples; past that,
+`truncated` is `true` in the JSON body and the CSV response sets
+`X-GateCHA-Truncated: true`.
+
 The usual causes of a stuck counter are a widget sitting outside the `<form>`, a
 form posted with `fetch` that fires no native submit event (read
 `globalThis.gatechaHIS.signals()` yourself in that case), and a backend that does
@@ -352,6 +374,8 @@ curl -H "Authorization: Bearer gs_your_stats_token" https://your-gatecha-host/ap
 | `POST/DELETE` | `/api/admin/keys/:id/verify-secret` | Issue (or replace) / revoke the key's verify secret |
 | `GET` | `/api/admin/stats/overview` | Global statistics |
 | `GET` | `/api/admin/stats/keys/:id` | Per-key statistics |
+| `GET` | `/api/admin/his/calibration` | HIS score histogram over stored samples (`key_id`, `days`) |
+| `GET` | `/api/admin/his/samples` | Stored HIS samples, JSON or `format=csv` (`key_id`, `days`) |
 | `GET` | `/healthz` | Health check |
 
 ### MCP (MCP token auth via `Authorization: Bearer gm_xxx`)
