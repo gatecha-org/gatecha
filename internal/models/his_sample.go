@@ -148,13 +148,13 @@ func GetHISCalibration(db *gorm.DB, apiKeyID *int64, days int, threshold float64
 const HISSamplesExportLimit = 10000
 
 // ListHISSamples returns the stored samples of the last `days`, oldest first,
-// for export. When apiKeyID is nil it spans every key. At most limit rows come
+// for export. When keyID is nil it spans every key. At most limit rows come
 // back, and they are the most recent ones: truncated reports that older rows in
 // the window were left out.
-func ListHISSamples(db *gorm.DB, apiKeyID *int64, days, limit int) (samples []HISSample, truncated bool, err error) {
+func ListHISSamples(db *gorm.DB, keyID *int64, days, limit int) (samples []HISSample, truncated bool, err error) {
 	q := db.Where("created_at >= ?", time.Now().UTC().AddDate(0, 0, -days))
-	if apiKeyID != nil {
-		q = q.Where("api_key_id = ?", *apiKeyID)
+	if keyID != nil {
+		q = q.Where("api_key_id = ?", *keyID)
 	}
 	// Newest first so the limit drops the oldest rows; one extra row tells a
 	// full page from a truncated one without a second COUNT query.
