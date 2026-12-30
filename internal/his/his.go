@@ -104,26 +104,30 @@ func pointerJumped(s Signals) bool {
 		s.PointerEvents <= jumpMaxEvents
 }
 
-// Score returns the estimated probability in [0,1] that the interaction
-// described by s was automated. Higher means more bot-like. Missing signals
-// (a zero value) lean bot-ward but never reach certainty on their own, since a
-// missing collector is not proof of automation.
-func Score(s Signals) float64 {
-	// A wholly empty sample states one fact, not four: nothing was observed.
-	// Charging it every penalty in turn made an absent collector the single most
-	// damning signal the heuristic can produce, which contradicts the paragraph
-	// above. It only ever stayed under 1.0 by float rounding error. It stops at
-	// the no-evidence tier instead, the same score as a sample that reported
-	// real timings but no motion at all, and like that one it stays below
-	// BotSuspectThreshold.
-	if s == (Signals{}) {
-		return noEvidenceScore
-	}
+// pointerTravelled reports whether s shows pointer travel worth crediting as
+// human: long enough, and spread over a hand-driven path.
+func pointerTravelled(s Signals) bool {
+	return s.PointerDistance > pointerTravelPx && pointerPathIsSpread(s)
+}
 
+// motionEvents counts every pointer, scroll and touch event in s.
+func motionEvents(s Signals) int {
+	return s.PointerEvents + s.Scrolls + s.Touches
+}
+
+// filledWithoutKeystrokes reports the programmatic-fill pattern: a form with
+// text fields whose fields were populated without typing. It requires motion, so
+// keyboard-only visitors stay on the existing 0.70 no-motion tier.
+func filledWithoutKeystrokes(s Signals) bool {
+	return s.TextFields > 0 && s.Keydowns == 0 && motionEvents(s) > 0
+}
+
+// penalties sums the bot-leaning weights that apply to s whatever the form
+// around the widget looks like.
+func penalties(s Signals) float64 {
 	score := 0.0
 
-	motion := s.PointerEvents + s.Scrolls + s.Touches
-	if motion == 0 {
+	if motionEvents(s) == 0 {
 		score += wNoMotion
 	}
 	if s.PointerDistance == 0 && s.Touches == 0 {
@@ -143,41 +147,55 @@ func Score(s Signals) float64 {
 	if pointerJumped(s) {
 		score += wPointerJump
 	}
+	return score
+}
 
-	// A form with text fields and zero keydowns is the programmatic-fill
-	// pattern: the fields were populated without typing. Applied only when
-	// there was motion, so keyboard-only visitors stay on the existing 0.70
-	// no-motion tier. Autofill and paste look the same, so 0.50 stays below
-	// the default 0.8 suspect threshold while meeting a stricter 0.5 cutoff.
-	noKeystrokesOnForm := s.TextFields > 0 && s.Keydowns == 0 && motion > 0
-	if noKeystrokesOnForm {
-		score += wNoKeystrokes
+// Score returns the estimated probability in [0,1] that the interaction
+// described by s was automated. Higher means more bot-like. Missing signals
+// (a zero value) lean bot-ward but never reach certainty on their own, since a
+// missing collector is not proof of automation.
+func Score(s Signals) float64 {
+	// A wholly empty sample states one fact, not four: nothing was observed.
+	// Charging it every penalty in turn made an absent collector the single most
+	// damning signal the heuristic can produce, which contradicts the paragraph
+	// above. It only ever stayed under 1.0 by float rounding error. It stops at
+	// the no-evidence tier instead, the same score as a sample that reported
+	// real timings but no motion at all, and like that one it stays below
+	// BotSuspectThreshold.
+	if s == (Signals{}) {
+		return noEvidenceScore
 	}
 
-	// Human-leaning mitigations. Pointer-travel credit is withheld when the
-	// form was filled with no keystrokes: that credit is exactly what let
-	// mouse-simulating form fillers keep a clean 0.
-	if s.PointerDistance > pointerTravelPx && pointerPathIsSpread(s) && !noKeystrokesOnForm {
+	uncredited := penalties(s)
+	if s.KeyIntervalStdevMs > keyJitterMs {
+		uncredited -= mKeyJitter
+	}
+	score := uncredited
+	if pointerTravelled(s) {
 		score -= mPointerTravel
 	}
-	if s.KeyIntervalStdevMs > keyJitterMs {
-		score -= mKeyJitter
-	}
 
-	// The automatic rule should not reach the default suspect threshold on its
-	// own: voice control and dictation can produce the same sample. It stops at
-	// the no-evidence tier unless the score without this rule was already
-	// higher, in which case that higher score is kept.
-	if noKeystrokesOnForm {
-		without := score - wNoKeystrokes
-		if s.PointerDistance > pointerTravelPx && pointerPathIsSpread(s) {
-			without -= mPointerTravel
-		}
-		limit := math.Max(noEvidenceScore, clamp01(without))
-		score = math.Min(score, limit)
+	if filledWithoutKeystrokes(s) {
+		score = scoreWithoutKeystrokes(uncredited, score)
 	}
-
 	return round2(clamp01(score))
+}
+
+// scoreWithoutKeystrokes applies the zero-keystroke rule. uncredited is the
+// score before any pointer-travel credit, ordinary is the score the sample would
+// get without this rule.
+//
+// The rule adds to uncredited because the travel credit is exactly what let
+// mouse-simulating form fillers keep a clean 0. Autofill and paste look the
+// same, so its weight stays below the default 0.8 suspect threshold while
+// meeting a stricter 0.5 cutoff.
+//
+// It should not reach the default threshold by stacking either: voice control
+// and dictation can produce the same sample. It stops at the no-evidence tier
+// unless the ordinary score was already higher, in which case that one is kept.
+func scoreWithoutKeystrokes(uncredited, ordinary float64) float64 {
+	limit := math.Max(noEvidenceScore, clamp01(ordinary))
+	return math.Min(uncredited+wNoKeystrokes, limit)
 }
 
 // round2 snaps the score to two decimals. Every weight above is a multiple of
