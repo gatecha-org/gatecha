@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.16.0](https://github.com/gatecha-org/gatecha/compare/v0.15.0...v0.16.0) (2026-12-30)
+
+
+### Features
+
+* **his:** score zero keystrokes on forms with text fields ([#310](https://github.com/gatecha-org/gatecha/issues/310)) ([77aaae1](https://github.com/gatecha-org/gatecha/commit/77aaae1113eea3374d125688002171aebb9e9940))
+
+
+### Bug Fixes
+
+* **sonar:** reduce cognitive complexity of the HIS score (S3776) ([#316](https://github.com/gatecha-org/gatecha/issues/316)) ([6ba86d2](https://github.com/gatecha-org/gatecha/commit/6ba86d26033108cdc4244306bc07443aaa1a0e56))
+
 ## [0.15.0](https://github.com/gatecha-org/gatecha/compare/v0.14.3...v0.15.0) (2026-12-28)
 
 
