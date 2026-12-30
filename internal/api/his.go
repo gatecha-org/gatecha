@@ -58,5 +58,6 @@ func hisSampleFrom(apiKeyID int64, s his.Signals, score float64, suspected bool)
 		Touches:            s.Touches,
 		Keydowns:           s.Keydowns,
 		KeyIntervalStdevMs: s.KeyIntervalStdevMs,
+		TextFields:         s.TextFields,
 	}
 }

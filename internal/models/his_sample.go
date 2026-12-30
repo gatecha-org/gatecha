@@ -31,6 +31,7 @@ type HISSample struct {
 	Touches            int     `json:"touches"`
 	Keydowns           int     `json:"keydowns"`
 	KeyIntervalStdevMs float64 `json:"key_interval_stdev_ms"`
+	TextFields         int     `json:"text_fields"`
 }
 
 // CreateHISSample persists one raw HIS observation.

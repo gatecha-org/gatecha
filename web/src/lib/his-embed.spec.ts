@@ -51,9 +51,32 @@ describe('his-embed', () => {
       'pointer_distance',
       'pointer_events',
       'scrolls',
+      'text_fields',
       'time_to_first_ms',
       'touches',
     ])
+  })
+
+  it('counts the text fields of the submitted form', () => {
+    document.body.innerHTML =
+      '<form><altcha-widget></altcha-widget></form>' +
+      '<form><input name="email" type="email" /><altcha-widget></altcha-widget></form>'
+    const forms = Array.from(document.querySelectorAll('form'))
+    for (const form of forms) {
+      handleSubmit({ target: form } as unknown as Event)
+    }
+
+    expect(JSON.parse(field(forms[0])!.value).text_fields).toBe(0)
+    expect(JSON.parse(field(forms[1])!.value).text_fields).toBe(1)
+  })
+
+  it('counts an explicit scope without a form', () => {
+    install()
+    document.body.innerHTML =
+      '<header><input type="search" name="q" /></header>' +
+      '<div id="contact"><input name="email" type="email" /><altcha-widget></altcha-widget></div>'
+    expect(globalThis.gatechaHIS!.signals().text_fields).toBe(0)
+    expect(globalThis.gatechaHIS!.signals(document.getElementById('contact')!).text_fields).toBe(1)
   })
 
   it('reuses the same field across repeated submits', () => {

@@ -20,7 +20,7 @@ const truncatedHeader = "X-GateCHA-Truncated"
 var hisSampleColumns = []string{
 	"created_at", "api_key_id", "score", "bot_suspected",
 	"duration_ms", "time_to_first_ms", "pointer_events", "pointer_distance",
-	"scrolls", "touches", "keydowns", "key_interval_stdev_ms",
+	"scrolls", "touches", "keydowns", "key_interval_stdev_ms", "text_fields",
 }
 
 // hisWindowFromQuery reads the `days` and `key_id` parameters shared by the HIS
@@ -127,5 +127,6 @@ func hisSampleRecord(s models.HISSample) []string {
 		strconv.Itoa(s.Touches),
 		strconv.Itoa(s.Keydowns),
 		float(s.KeyIntervalStdevMs),
+		strconv.Itoa(s.TextFields),
 	}
 }

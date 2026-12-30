@@ -304,3 +304,183 @@ func TestScore_PointerJumpStacksWithTimingPenalties(t *testing.T) {
 		t.Errorf("jump in an instant window should be suspected, got %v", got)
 	}
 }
+
+// Mouse-simulating form fillers previously scored 0: pointer travel credit wiped
+// every other signal, and zero keystrokes were ignored. On a form with text
+// fields that silence has to move the score off 0 without reaching the default
+// suspect threshold, because autofill looks the same.
+func TestScore_ZeroKeystrokesOnFormIsModerate(t *testing.T) {
+	s := Signals{
+		DurationMs:      3500,
+		TimeToFirstMs:   400,
+		PointerEvents:   42,
+		PointerDistance: 640,
+		Scrolls:         2,
+		Keydowns:        0,
+		TextFields:      4,
+	}
+	got := Score(s)
+	if got != 0.5 {
+		t.Errorf("zero keystrokes on a form with pointer travel = %v, want 0.5", got)
+	}
+	if IsBotSuspected(got) {
+		t.Errorf("autofill-like silence must not be bot-suspected by default, got %.2f", got)
+	}
+	if !IsBotSuspectedAt(got, 0.5) {
+		t.Errorf("zero keystrokes on a form should meet a 0.5 threshold, got %.2f", got)
+	}
+}
+
+func TestScore_TypedFormKeepsCleanScore(t *testing.T) {
+	s := Signals{
+		DurationMs:         3500,
+		TimeToFirstMs:      400,
+		PointerEvents:      42,
+		PointerDistance:    640,
+		Scrolls:            2,
+		Keydowns:           12,
+		KeyIntervalStdevMs: 35,
+		TextFields:         4,
+	}
+	if got := Score(s); got != 0 {
+		t.Errorf("typed form with pointer travel = %v, want 0", got)
+	}
+}
+
+func TestScore_BareWidgetZeroKeystrokesStayClean(t *testing.T) {
+	// Keydowns are 0 on a bare widget by design. Without text fields the
+	// previous human-like score must not change.
+	s := Signals{
+		DurationMs:      5000,
+		TimeToFirstMs:   800,
+		PointerEvents:   40,
+		PointerDistance: 400,
+	}
+	if got := Score(s); got != 0 {
+		t.Errorf("bare widget with pointer travel = %v, want 0", got)
+	}
+}
+
+func TestScore_ZeroKeystrokesWithoutMotionStayOnNoEvidenceTier(t *testing.T) {
+	// Keyboard-only visitors already sit at 0.70. Adding the keystroke penalty
+	// on top would push autofill-plus-keyboard-only over the default threshold.
+	s := Signals{
+		DurationMs:    4000,
+		TimeToFirstMs: -1,
+		TextFields:    4,
+	}
+	if got := Score(s); got != 0.7 {
+		t.Errorf("no-motion form with zero keystrokes = %v, want 0.7", got)
+	}
+}
+
+// zeroKeystrokeFormSample is a form with text fields submitted with pointer
+// travel spread over many small steps, scrolling, and not one keystroke.
+func zeroKeystrokeFormSample() Signals {
+	s := typelessSample()
+	s.TextFields = 4
+	return s
+}
+
+// Without any setting, text fields and zero keydowns add the automatic 0.50,
+// and the withheld travel credit is what keeps it there.
+func TestScoreWith_TextFieldsZeroKeydownsAddHalfWithoutSetting(t *testing.T) {
+	s := zeroKeystrokeFormSample()
+	got := ScoreWith(s, Options{})
+	if got != wNoKeystrokes {
+		t.Errorf("text fields with zero keydowns and no setting = %v, want %v", got, wNoKeystrokes)
+	}
+	if IsBotSuspected(got) {
+		t.Errorf("the automatic weight must stay under the default threshold, got %v", got)
+	}
+}
+
+// The per-key setting is added after the clamp, on top of the automatic weight,
+// so the 0.80 floor holds and the sample is suspected at the default threshold.
+func TestScoreWith_ExpectTypingStillFloorsTextFieldsZeroKeydowns(t *testing.T) {
+	s := zeroKeystrokeFormSample()
+	got := ScoreWith(s, Options{ExpectTyping: true})
+	if got < wNoTyping {
+		t.Errorf("text fields with zero keydowns and the setting on = %v, want at least %v", got, wNoTyping)
+	}
+	if !IsBotSuspected(got) {
+		t.Errorf("the setting must still suspect the sample at the default threshold, got %v", got)
+	}
+
+	// A typed form is left alone by both.
+	typed := s
+	typed.Keydowns = 12
+	typed.KeyIntervalStdevMs = 35
+	if got := ScoreWith(typed, Options{ExpectTyping: true}); got != 0 {
+		t.Errorf("typed form = %v, want 0", got)
+	}
+}
+
+// A pointer jump keeps its own weight next to the zero-keystroke weight: the
+// two describe different things and stack, up to the automatic rule's cap.
+func TestScore_PointerJumpStillAddsItsWeightOnAZeroKeystrokeForm(t *testing.T) {
+	jump := Signals{
+		DurationMs:      8471,
+		TimeToFirstMs:   104,
+		PointerEvents:   2,
+		PointerDistance: 840,
+		Scrolls:         5,
+	}
+	if got := Score(jump); got != wPointerJump {
+		t.Fatalf("precondition: pointer jump without text fields = %v, want %v", got, wPointerJump)
+	}
+	jump.TextFields = 4
+	if got := Score(jump); got != noEvidenceScore {
+		t.Errorf("pointer jump on a form with text fields and zero keydowns = %v, want %v", got, noEvidenceScore)
+	}
+
+	// The same distance spread over many events is not a jump and scores lower.
+	spread := jump
+	spread.PointerEvents = 42
+	if got := Score(spread); got != wNoKeystrokes {
+		t.Errorf("spread path on a form with text fields and zero keydowns = %v, want %v", got, wNoKeystrokes)
+	}
+}
+
+func TestScore_ZeroKeystrokeRuleIsCapped(t *testing.T) {
+	tests := []struct {
+		name        string
+		signals     Signals
+		withoutRule float64
+		want        float64
+	}{
+		{
+			name:        "below the cap is unchanged",
+			signals:     Signals{DurationMs: 3500, TimeToFirstMs: 400, PointerEvents: 42, PointerDistance: 640},
+			withoutRule: 0,
+			want:        0.5,
+		},
+		{
+			name:        "above the cap stops at 0.70",
+			signals:     Signals{DurationMs: 8471, TimeToFirstMs: 104, PointerEvents: 2, PointerDistance: 840, Scrolls: 5},
+			withoutRule: 0.5,
+			want:        0.7,
+		},
+		{
+			name:        "score without the rule already above 0.70 is kept",
+			signals:     Signals{DurationMs: 150, TimeToFirstMs: 20, PointerEvents: 2, PointerDistance: 840},
+			withoutRule: 0.8,
+			want:        0.8,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Score(tc.signals); got != tc.withoutRule {
+				t.Fatalf("precondition: score without the rule = %v, want %v", got, tc.withoutRule)
+			}
+			s := tc.signals
+			s.TextFields = 4
+			if got := Score(s); got != tc.want {
+				t.Errorf("Score = %v, want %v", got, tc.want)
+			}
+			if got := ScoreWith(s, Options{ExpectTyping: true}); got != 1 {
+				t.Errorf("ScoreWith expect typing = %v, want 1", got)
+			}
+		})
+	}
+}

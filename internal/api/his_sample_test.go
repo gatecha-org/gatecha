@@ -93,7 +93,8 @@ func seedHISSamples(t *testing.T, db *gorm.DB) (keyID, otherID int64) {
 	now := time.Now().UTC()
 	rows := []models.HISSample{
 		{APIKeyID: key.ID, CreatedAt: now.Add(-2 * time.Hour), Score: 0, DurationMs: 19021, TimeToFirstMs: 20,
-			PointerEvents: 204, PointerDistance: 2520, Keydowns: 46, KeyIntervalStdevMs: 236},
+			PointerEvents: 204, PointerDistance: 2520, Keydowns: 46, KeyIntervalStdevMs: 236,
+			TextFields: 3},
 		{APIKeyID: key.ID, CreatedAt: now.Add(-1 * time.Hour), Score: 0.9, BotSuspected: true, DurationMs: 10, TimeToFirstMs: -1},
 		{APIKeyID: other.ID, CreatedAt: now.Add(-30 * time.Minute), Score: 0.2, DurationMs: 8230, TimeToFirstMs: 632,
 			PointerEvents: 1, Scrolls: 2},
@@ -178,11 +179,11 @@ func TestHISSamplesExport_CSV(t *testing.T) {
 	if _, err := time.Parse(time.RFC3339, records[1][0]); err != nil {
 		t.Errorf("created_at %q is not RFC3339: %v", records[1][0], err)
 	}
-	wantHuman := []string{strconv.FormatInt(keyID, 10), "0", "false", "19021", "20", "204", "2520", "0", "0", "46", "236"}
+	wantHuman := []string{strconv.FormatInt(keyID, 10), "0", "false", "19021", "20", "204", "2520", "0", "0", "46", "236", "3"}
 	if got := records[1][1:]; !slices.Equal(got, wantHuman) {
 		t.Errorf("first row = %v, want %v", got, wantHuman)
 	}
-	wantBot := []string{strconv.FormatInt(keyID, 10), "0.9", "true", "10", "-1", "0", "0", "0", "0", "0", "0"}
+	wantBot := []string{strconv.FormatInt(keyID, 10), "0.9", "true", "10", "-1", "0", "0", "0", "0", "0", "0", "0"}
 	if got := records[2][1:]; !slices.Equal(got, wantBot) {
 		t.Errorf("second row = %v, want %v", got, wantBot)
 	}

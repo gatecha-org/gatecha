@@ -44,7 +44,7 @@ export function writeSignals(form: HTMLFormElement): void {
     field.name = FIELD_NAME
     form.appendChild(field)
   }
-  field.value = JSON.stringify(ensureCollector().signals())
+  field.value = JSON.stringify(ensureCollector().signals(form))
 }
 
 export function handleSubmit(event: Event): void {
@@ -107,7 +107,7 @@ export function install(): void {
   scheduleFormCheck()
 
   globalThis.gatechaHIS = {
-    signals: () => ensureCollector().signals(),
+    signals: (scope?: Element) => ensureCollector().signals(scope),
     stop: () => collector?.stop(),
   }
 }
@@ -118,7 +118,7 @@ declare global {
   var gatechaHIS:
     | {
         /** Aggregates collected so far, ready to send as `his_signals`. */
-        signals(): HISSignals
+        signals(scope?: Element): HISSignals
         /** Detach listeners. */
         stop(): void
       }

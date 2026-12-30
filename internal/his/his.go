@@ -36,6 +36,11 @@ type Signals struct {
 	// KeyIntervalStdevMs is the standard deviation of inter-keydown intervals;
 	// genuine typing has natural jitter, scripted input tends toward 0.
 	KeyIntervalStdevMs float64 `json:"key_interval_stdev_ms"`
+	// TextFields counts typable inputs observed by the collector (text, email,
+	// textarea, and similar). A bare widget reports 0. Zero also means an older
+	// collector that did not send the field, so those clients keep the previous
+	// score.
+	TextFields int `json:"text_fields"`
 }
 
 // Heuristic weights and thresholds. These are intentionally simple and
@@ -51,6 +56,7 @@ const (
 	wInstantSolve  = 0.20 // window closed almost immediately
 	wInstantFirst  = 0.10 // first interaction landed implausibly fast
 	wPointerJump   = 0.50 // the whole pointer path is a single leap
+	wNoKeystrokes  = 0.50 // form with text fields submitted with no keydowns
 	mPointerTravel = 0.30 // credit for meaningful pointer travel
 	mKeyJitter     = 0.20 // credit for natural typing jitter
 
@@ -138,12 +144,37 @@ func Score(s Signals) float64 {
 		score += wPointerJump
 	}
 
-	// Human-leaning mitigations.
-	if s.PointerDistance > pointerTravelPx && pointerPathIsSpread(s) {
+	// A form with text fields and zero keydowns is the programmatic-fill
+	// pattern: the fields were populated without typing. Applied only when
+	// there was motion, so keyboard-only visitors stay on the existing 0.70
+	// no-motion tier. Autofill and paste look the same, so 0.50 stays below
+	// the default 0.8 suspect threshold while meeting a stricter 0.5 cutoff.
+	noKeystrokesOnForm := s.TextFields > 0 && s.Keydowns == 0 && motion > 0
+	if noKeystrokesOnForm {
+		score += wNoKeystrokes
+	}
+
+	// Human-leaning mitigations. Pointer-travel credit is withheld when the
+	// form was filled with no keystrokes: that credit is exactly what let
+	// mouse-simulating form fillers keep a clean 0.
+	if s.PointerDistance > pointerTravelPx && pointerPathIsSpread(s) && !noKeystrokesOnForm {
 		score -= mPointerTravel
 	}
 	if s.KeyIntervalStdevMs > keyJitterMs {
 		score -= mKeyJitter
+	}
+
+	// The automatic rule should not reach the default suspect threshold on its
+	// own: voice control and dictation can produce the same sample. It stops at
+	// the no-evidence tier unless the score without this rule was already
+	// higher, in which case that higher score is kept.
+	if noKeystrokesOnForm {
+		without := score - wNoKeystrokes
+		if s.PointerDistance > pointerTravelPx && pointerPathIsSpread(s) {
+			without -= mPointerTravel
+		}
+		limit := math.Max(noEvidenceScore, clamp01(without))
+		score = math.Min(score, limit)
 	}
 
 	return round2(clamp01(score))
