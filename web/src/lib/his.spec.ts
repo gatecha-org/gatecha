@@ -45,20 +45,31 @@ describe('startHISCollector', () => {
     c.stop()
   })
 
-  it('counts typable fields on the document', () => {
-    document.body.innerHTML =
-      '<form><input name="email" type="email" /><textarea name="message"></textarea><input type="hidden" name="altcha" /><input type="checkbox" name="copy" /></form>'
+  it.each([
+    {
+      name: 'counts typable fields on the document',
+      html: '<form><input name="email" type="email" /><textarea name="message"></textarea><input type="hidden" name="altcha" /><input type="checkbox" name="copy" /></form>',
+      expected: 2,
+    },
+    {
+      name: 'ignores typable fields outside the widget form',
+      html: '<input type="search" name="q" /><form><input name="email" type="email" /><textarea name="message"></textarea><altcha-widget></altcha-widget></form>',
+      expected: 2,
+    },
+    {
+      name: 'counts an input with an empty type attribute',
+      html: '<form><input name="name" type="" /><input type="hidden" name="altcha" /></form>',
+      expected: 1,
+    },
+    {
+      name: 'ignores disabled, read-only, and fieldset-disabled fields',
+      html: '<form><input name="locked" type="text" disabled /><input name="fixed" type="text" readonly /><textarea name="note" readonly></textarea><fieldset disabled><input name="nested" type="email" /></fieldset><input name="open" type="text" /><input type="hidden" name="altcha" /></form>',
+      expected: 1,
+    },
+  ])('$name', ({ html, expected }) => {
+    document.body.innerHTML = html
     const c = startHISCollector(document)
-    expect(c.signals().text_fields).toBe(2)
-    c.stop()
-    document.body.innerHTML = ''
-  })
-
-  it('ignores typable fields outside the widget form', () => {
-    document.body.innerHTML =
-      '<input type="search" name="q" /><form><input name="email" type="email" /><textarea name="message"></textarea><altcha-widget></altcha-widget></form>'
-    const c = startHISCollector(document)
-    expect(c.signals().text_fields).toBe(2)
+    expect(c.signals().text_fields).toBe(expected)
     c.stop()
     document.body.innerHTML = ''
   })
@@ -71,24 +82,6 @@ describe('startHISCollector', () => {
       expect(c.signals().text_fields).toBe(0)
       c.stop()
     }
-    document.body.innerHTML = ''
-  })
-
-  it('counts an input with an empty type attribute', () => {
-    document.body.innerHTML =
-      '<form><input name="name" type="" /><input type="hidden" name="altcha" /></form>'
-    const c = startHISCollector(document)
-    expect(c.signals().text_fields).toBe(1)
-    c.stop()
-    document.body.innerHTML = ''
-  })
-
-  it('ignores disabled, read-only, and fieldset-disabled fields', () => {
-    document.body.innerHTML =
-      '<form><input name="locked" type="text" disabled /><input name="fixed" type="text" readonly /><textarea name="note" readonly></textarea><fieldset disabled><input name="nested" type="email" /></fieldset><input name="open" type="text" /><input type="hidden" name="altcha" /></form>'
-    const c = startHISCollector(document)
-    expect(c.signals().text_fields).toBe(1)
-    c.stop()
     document.body.innerHTML = ''
   })
 

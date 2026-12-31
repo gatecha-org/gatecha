@@ -65,7 +65,7 @@ async function handleLogin() {
       altchaPayload.value || undefined,
       hisCollector?.signals(),
     )
-    router.push('/')
+    void router.push('/')
   } catch {
     error.value = 'Invalid credentials'
   } finally {

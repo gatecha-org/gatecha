@@ -12,7 +12,7 @@ const { version } = storeToRefs(authStore)
 // /version needs a token: calling it signed out answers 401, and the API client
 // then reloads /login, so the call is guarded. fetchVersion() is idempotent.
 onMounted(() => {
-  if (authStore.isAuthenticated) authStore.fetchVersion()
+  if (authStore.isAuthenticated) void authStore.fetchVersion()
 })
 
 const links = [
@@ -23,7 +23,7 @@ const links = [
 
 function logout() {
   authStore.logout()
-  router.push('/login')
+  void router.push('/login')
 }
 </script>
 
