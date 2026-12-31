@@ -46,7 +46,7 @@ const settingsStore = useSettingsStore()
 const settingsError = ref('')
 
 onMounted(() => {
-  settingsStore.fetchSettings()
+  void settingsStore.fetchSettings()
 })
 
 async function toggleCaptcha(checked: boolean) {

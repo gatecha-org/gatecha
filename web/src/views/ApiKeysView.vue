@@ -173,9 +173,9 @@ function goToPage(n: number) {
 }
 
 onMounted(() => {
-  store.fetchKeys()
-  statsStore.fetchKeysSummary()
-  statsStore.fetchKeysDaily(1)
+  void store.fetchKeys()
+  void statsStore.fetchKeysSummary()
+  void statsStore.fetchKeysDaily(1)
 })
 </script>
 
@@ -241,73 +241,96 @@ onMounted(() => {
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-rule">
             <thead class="bg-sunken">
+              <!-- The sort buttons carry the click; their ::after stretches the
+                   target over the whole header cell. -->
               <tr>
                 <th
-                  class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
+                  class="relative px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
                   :aria-sort="ariaSort('name')"
-                  @click="toggleSort('name')"
                 >
-                  <button type="button" class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink">
+                  <button
+                    type="button"
+                    class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink after:absolute after:inset-0"
+                    @click="toggleSort('name')"
+                  >
                     Name
                     <span v-if="sortColumn === 'name'" class="ml-1">{{ sortDirection === 'asc' ? '\u25B2' : '\u25BC' }}</span>
                   </button>
                 </th>
                 <th
-                  class="hidden sm:table-cell px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
+                  class="relative hidden sm:table-cell px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
                   :aria-sort="ariaSort('domain')"
-                  @click="toggleSort('domain')"
                 >
-                  <button type="button" class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink">
+                  <button
+                    type="button"
+                    class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink after:absolute after:inset-0"
+                    @click="toggleSort('domain')"
+                  >
                     Domain
                     <span v-if="sortColumn === 'domain'" class="ml-1">{{ sortDirection === 'asc' ? '\u25B2' : '\u25BC' }}</span>
                   </button>
                 </th>
                 <th
-                  class="hidden sm:table-cell px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
+                  class="relative hidden sm:table-cell px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
                   :aria-sort="ariaSort('enabled')"
-                  @click="toggleSort('enabled')"
                 >
-                  <button type="button" class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink">
+                  <button
+                    type="button"
+                    class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink after:absolute after:inset-0"
+                    @click="toggleSort('enabled')"
+                  >
                     Status
                     <span v-if="sortColumn === 'enabled'" class="ml-1">{{ sortDirection === 'asc' ? '\u25B2' : '\u25BC' }}</span>
                   </button>
                 </th>
                 <th
-                  class="hidden md:table-cell px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
+                  class="relative hidden md:table-cell px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
                   :aria-sort="ariaSort('challenges')"
-                  @click="toggleSort('challenges')"
                 >
-                  <button type="button" class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink">
+                  <button
+                    type="button"
+                    class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink after:absolute after:inset-0"
+                    @click="toggleSort('challenges')"
+                  >
                     Challenges
                     <span v-if="sortColumn === 'challenges'" class="ml-1">{{ sortDirection === 'asc' ? '\u25B2' : '\u25BC' }}</span>
                   </button>
                 </th>
                 <th
-                  class="hidden md:table-cell px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
+                  class="relative hidden md:table-cell px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
                   :aria-sort="ariaSort('verified')"
-                  @click="toggleSort('verified')"
                 >
-                  <button type="button" class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink">
+                  <button
+                    type="button"
+                    class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink after:absolute after:inset-0"
+                    @click="toggleSort('verified')"
+                  >
                     Verified
                     <span v-if="sortColumn === 'verified'" class="ml-1">{{ sortDirection === 'asc' ? '\u25B2' : '\u25BC' }}</span>
                   </button>
                 </th>
                 <th
-                  class="hidden md:table-cell px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
+                  class="relative hidden md:table-cell px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none"
                   :aria-sort="ariaSort('failed')"
-                  @click="toggleSort('failed')"
                 >
-                  <button type="button" class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink">
+                  <button
+                    type="button"
+                    class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink after:absolute after:inset-0"
+                    @click="toggleSort('failed')"
+                  >
                     Failed
                     <span v-if="sortColumn === 'failed'" class="ml-1">{{ sortDirection === 'asc' ? '\u25B2' : '\u25BC' }}</span>
                   </button>
                 </th>
                 <th
-                  class="hidden md:table-cell px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none whitespace-nowrap"
+                  class="relative hidden md:table-cell px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.09em] text-muted hover:text-ink select-none whitespace-nowrap"
                   :aria-sort="ariaSort('lastUsed')"
-                  @click="toggleSort('lastUsed')"
                 >
-                  <button type="button" class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink">
+                  <button
+                    type="button"
+                    class="inline-flex min-h-6 items-center uppercase cursor-pointer hover:text-ink after:absolute after:inset-0"
+                    @click="toggleSort('lastUsed')"
+                  >
                     Last Used
                     <span v-if="sortColumn === 'lastUsed'" class="ml-1">{{ sortDirection === 'asc' ? '\u25B2' : '\u25BC' }}</span>
                   </button>

@@ -17,7 +17,7 @@ const creating = ref(false)
 const newSecret = ref('')
 
 onMounted(() => {
-  store.fetchTokens()
+  void store.fetchTokens()
 })
 
 async function toggleMCP(checked: boolean) {

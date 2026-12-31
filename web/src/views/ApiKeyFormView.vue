@@ -55,7 +55,7 @@ async function handleSubmit() {
   try {
     if (isEdit.value) {
       await store.updateKey(keyId.value, form.value)
-      router.push(`/keys/${keyId.value}`)
+      void router.push(`/keys/${keyId.value}`)
     } else {
       const key = await store.createKey(form.value)
       createdKey.value = { id: key.id, key_id: key.key_id, hmac_secret: key.hmac_secret || '' }

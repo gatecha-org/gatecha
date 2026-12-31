@@ -49,9 +49,9 @@ const hisSuspectedPct = computed(() => {
 })
 
 onMounted(() => {
-  statsStore.fetchOverview(30)
-  statsStore.fetchKeysDaily(7)
-  keysStore.fetchKeys()
+  void statsStore.fetchOverview(30)
+  void statsStore.fetchKeysDaily(7)
+  void keysStore.fetchKeys()
 })
 </script>
 

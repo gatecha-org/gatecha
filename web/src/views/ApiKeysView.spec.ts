@@ -117,7 +117,7 @@ describe('ApiKeysView', () => {
     await flushPromises()
 
     const nameHeader = wrapper.findAll('th')[0]
-    await nameHeader.trigger('click')
+    await nameHeader.get('button').trigger('click')
     await nextTick()
 
     const rows = wrapper.findAll('tbody tr')
@@ -131,7 +131,7 @@ describe('ApiKeysView', () => {
     await flushPromises()
 
     const domainHeader = wrapper.findAll('th')[1]
-    await domainHeader.trigger('click')
+    await domainHeader.get('button').trigger('click')
     await nextTick()
 
     const rows = wrapper.findAll('tbody tr')
@@ -146,7 +146,7 @@ describe('ApiKeysView', () => {
     await flushPromises()
 
     const statusHeader = wrapper.findAll('th')[2]
-    await statusHeader.trigger('click')
+    await statusHeader.get('button').trigger('click')
     await nextTick()
 
     const rows = wrapper.findAll('tbody tr')
@@ -162,7 +162,7 @@ describe('ApiKeysView', () => {
     await nextTick()
 
     const challengesHeader = wrapper.findAll('th')[3]
-    await challengesHeader.trigger('click')
+    await challengesHeader.get('button').trigger('click')
     await nextTick()
 
     const rows = wrapper.findAll('tbody tr')
@@ -180,9 +180,9 @@ describe('ApiKeysView', () => {
 
     // Click verified header twice for descending
     const verifiedHeader = wrapper.findAll('th')[4]
-    await verifiedHeader.trigger('click')
+    await verifiedHeader.get('button').trigger('click')
     await nextTick()
-    await verifiedHeader.trigger('click')
+    await verifiedHeader.get('button').trigger('click')
     await nextTick()
 
     const rows = wrapper.findAll('tbody tr')
@@ -200,7 +200,7 @@ describe('ApiKeysView', () => {
     await nextTick()
 
     const failedHeader = wrapper.findAll('th')[5]
-    await failedHeader.trigger('click')
+    await failedHeader.get('button').trigger('click')
     await nextTick()
 
     const rows = wrapper.findAll('tbody tr')
@@ -272,34 +272,18 @@ describe('ApiKeysView', () => {
     await nextTick()
   }
 
-  it('filters by name, case-insensitively', async () => {
+  it.each([
+    { by: 'name, case-insensitively', term: 'alp', expected: 'Alpha' },
+    { by: 'domain', term: 'b.com', expected: 'Bravo' },
+    { by: 'key id', term: 'GK_CCC', expected: 'Charlie' },
+  ])('filters by $by', async ({ term, expected }) => {
     const wrapper = mountView()
     await flushPromises()
-    await setSearch(wrapper, 'alp')
+    await setSearch(wrapper, term)
 
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(1)
-    expect(rows[0].text()).toContain('Alpha')
-  })
-
-  it('filters by domain', async () => {
-    const wrapper = mountView()
-    await flushPromises()
-    await setSearch(wrapper, 'b.com')
-
-    const rows = wrapper.findAll('tbody tr')
-    expect(rows).toHaveLength(1)
-    expect(rows[0].text()).toContain('Bravo')
-  })
-
-  it('filters by key id', async () => {
-    const wrapper = mountView()
-    await flushPromises()
-    await setSearch(wrapper, 'GK_CCC')
-
-    const rows = wrapper.findAll('tbody tr')
-    expect(rows).toHaveLength(1)
-    expect(rows[0].text()).toContain('Charlie')
+    expect(rows[0].text()).toContain(expected)
   })
 
   it('ignores surrounding whitespace in the search term', async () => {
@@ -411,7 +395,7 @@ describe('ApiKeysView', () => {
 
     // Descending by name: page 1 must start at the global maximum (Key 060),
     // which lives on the last page when sorted ascending.
-    await wrapper.findAll('th')[0].trigger('click')
+    await wrapper.findAll('th')[0].get('button').trigger('click')
     await nextTick()
 
     expect(wrapper.findAll('tbody tr')[0].text()).toContain('Key 060')

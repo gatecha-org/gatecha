@@ -48,7 +48,7 @@ const domainList = computed(() =>
 
 onMounted(async () => {
   key.value = await keysStore.getKey(keyId.value)
-  statsStore.fetchKeyStats(keyId.value)
+  void statsStore.fetchKeyStats(keyId.value)
 })
 
 async function handleDelete() {
@@ -58,7 +58,7 @@ async function handleDelete() {
   deleting.value = true
   try {
     await keysStore.deleteKey(keyId.value)
-    router.push('/keys')
+    void router.push('/keys')
   } finally {
     deleting.value = false
   }

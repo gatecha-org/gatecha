@@ -18,7 +18,7 @@ const RELEASES_URL = 'https://github.com/gatecha-org/gatecha/releases'
 watch(
   () => props.showVersion && isAuthenticated.value,
   (canShowVersion) => {
-    if (canShowVersion) authStore.fetchVersion()
+    if (canShowVersion) void authStore.fetchVersion()
   },
   { immediate: true },
 )

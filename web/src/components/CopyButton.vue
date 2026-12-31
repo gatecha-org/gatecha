@@ -17,21 +17,17 @@ let timer: ReturnType<typeof setTimeout> | undefined
 // Shows "Copied!" straight away, then takes it back if the browser refuses
 // (no clipboard API outside secure contexts, or a denied permission), so the
 // button never claims a copy that did not happen.
-function copy() {
+async function copy() {
   failed.value = false
   copied.value = true
   clearTimeout(timer)
   timer = setTimeout(() => { copied.value = false; failed.value = false }, 2000)
-  let pending: Promise<void> | undefined
   try {
-    pending = navigator.clipboard.writeText(props.value)
+    await navigator.clipboard.writeText(props.value)
   } catch {
-    pending = Promise.reject(new Error('Clipboard API unavailable'))
-  }
-  Promise.resolve(pending).catch(() => {
     copied.value = false
     failed.value = true
-  })
+  }
 }
 
 onBeforeUnmount(() => clearTimeout(timer))
